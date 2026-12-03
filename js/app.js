@@ -22,7 +22,8 @@
   load();
   document.documentElement.dataset.theme = P.theme;
   function toggleTheme() { P.theme = P.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = P.theme; save(); document.querySelectorAll('.themebtn').forEach(b => b.textContent = P.theme === 'dark' ? '☀' : '☾'); }
-  const themeBtn = () => `<button class="ibtn themebtn" aria-label="Switch light or dark theme">${P.theme === 'dark' ? '☀' : '☾'}</button>`;
+  const themeBtn = () => `<button class="ibtn sndbtn" aria-label="Sound and music on or off">${window.SFX && SFX.on ? '🔊' : '🔇'}</button><button class="ibtn themebtn" aria-label="Switch light or dark theme">${P.theme === 'dark' ? '☀' : '☾'}</button>`;
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.sndbtn')) SFX.toggle(); });
   const markKey = (qid) => Z.id + ':' + qid;
   const isMarked = (qid) => !!P.marks[markKey(qid)];
 
@@ -37,7 +38,13 @@
   let Z;
 
   /* ---------- router ---------- */
+  let firstRoute = true;
   function route() {
+    if (firstRoute) { firstRoute = false; return doRoute(); }
+    root.classList.add('leaving');
+    setTimeout(() => { doRoute(); root.classList.remove('leaving'); }, 170);
+  }
+  function doRoute() {
     Engine.cancel();
     const h = location.hash.replace(/^#\/?/, '');
     let m;
@@ -217,9 +224,11 @@
     persist();
     const pane = $('#qpane');
     pane.querySelectorAll('.opt').forEach(b => { b.disabled = true; const i = +b.dataset.o; if (i === oi) b.classList.add(o.ok ? 'right' : 'wrong'); else b.classList.add('dim'); });
+    if (window.SFX) SFX.pick();
     const ok = await runDemo(q, oi);
     if (ok === false) return;
     closeDemoSoft(); setProgress();
+    if (window.SFX) (o.ok ? SFX.good() : SFX.bad());
     const fb = el(`<div class="fb ${o.ok ? 'ok' : 'bad'}"><div class="why"><b class="t">${o.ok ? 'Nicely done!' : 'Not quite'}</b>${esc(o.ok ? q.explain : o.res)}</div><div class="row">${o.ok ? '' : '<button class="key go" id="showc">▶ Show correct answer</button>'}<button class="key ${o.ok ? 'go' : ''}" id="cont">${o.ok ? 'Continue' : 'Leave it for the end'}</button></div></div>`);
     pane.appendChild(fb); fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     Z.busy = false; updateNav();
@@ -254,6 +263,7 @@
     const at = Z.at, total = at.qids.length, score = at.qids.filter(id => at.ans[id] && at.ans[id].ok).length;
     const pr = P.lec[Z.id] = P.lec[Z.id] || {};
     pr.best = Math.max(pr.best || 0, score); pr.total = total; pr.last = score; pr.attempt = at; save();
+    if (window.SFX) SFX.done();
     showAd(Z.id, () => showResults());
   }
 
@@ -300,10 +310,12 @@
     const src = adFor(id);
     const ad = el(`<div class="ad"><div class="vwrap"><video playsinline preload="auto" src="${src}"></video><div class="tag">Ad · M Notes</div><button class="skip" disabled>Skip in …</button><div class="track"><i></i></div></div>
       <div class="cta"><a class="key blue big" href="${TG}" target="_blank" rel="noopener">Get M Notes on Telegram</a><button class="key big hidden" id="adc">Continue to results</button></div></div>`);
+    root.classList.add('dimmed'); if (window.SFX) { SFX.whoosh(); SFX.duck(true); }
     document.body.appendChild(ad);
+    requestAnimationFrame(() => requestAnimationFrame(() => ad.classList.add('in')));
     const v = $('video', ad), sk = $('.skip', ad), tr = $('.track i', ad), cb = $('#adc', ad);
     let ended = false;
-    const end = () => { if (ended) return; ended = true; v.pause(); ad.remove(); done(); };
+    const end = () => { if (ended) return; ended = true; v.pause(); if (window.SFX) { SFX.duck(false); SFX.whoosh(); } done(); root.classList.remove('dimmed'); ad.classList.remove('in'); ad.classList.add('out'); setTimeout(() => ad.remove(), 700); };
     sk.onclick = () => { if (!sk.disabled) end(); };
     cb.onclick = end;
     v.onerror = () => { cb.classList.remove('hidden'); sk.remove(); };

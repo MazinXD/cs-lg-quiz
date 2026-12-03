@@ -94,6 +94,7 @@
       this.cx = x; this.cy = y;
     },
     async reset() {
+      if (window.FX) FX.clear(this.wrap);
       this.token++; this.playing = false; this.say('');
       this.cam.querySelectorAll('.hl,.ripple').forEach(e => e.remove());
       this.frame = null; this.first = this.first || null;
@@ -139,6 +140,7 @@
       if (typeof s === 'string') {
         s = s.trim();
         if (s[0] === '=') { this.say(s.slice(1).trim()); await sleep(Math.max(1300, s.length * 38)); return; }
+        if (s[0] === '!') { if (window.FX) await FX.run(s.slice(1).trim(), this.wrap, () => this.check(t)); return; }
         if (s[0] === '~') { const lb = s.slice(1).trim(); return this.point(lb[0] === '[' ? JSON.parse(lb) : lb, t); }
         if (s[0] === '>') { return this.step(s.slice(1), t); }
         if (s[0] === '@' || /^(word|excel|ppt)\.\w+$/.test(s)) {
@@ -168,6 +170,7 @@
       if (typeof steps === 'string') steps = steps.split(/\s>\s/).map(x => x.trim()).filter(Boolean);
       for (let s of steps) {
         if (typeof s !== 'string') continue; s = s.trim(); if (!s || s[0] === '=') continue;
+        if (s[0] === '!') { if (!(window.FX && FX.has(s.slice(1).trim()))) errs.push('no fx ' + s); continue; }
         if (s[0] === '>') s = s.slice(1).trim();
         if (s[0] === '@' || /^(word|excel|ppt)\.\w+$/.test(s)) { const n = s[0] === '@' ? s.slice(1) : s; if (!window.FRAMES[n]) errs.push('no frame ' + n); else fr = n; continue; }
         const lb = s[0] === '~' ? s.slice(1).trim() : s; if (lb[0] === '[') continue;
@@ -175,7 +178,7 @@
       }
       this.frame = keep; return errs;
     },
-    cancel() { this.token++; this.say(''); this.playing = false; },
+    cancel() { this.token++; this.say(''); this.playing = false; if (window.FX) FX.clear(this.wrap); },
     setSpeed(k) { K = k; }
   };
   window.Engine = E;

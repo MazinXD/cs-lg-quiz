@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
 /* Design: chunky, game-like study app on a dark teal-navy base (Duolingo-style).
    Memorable element = the 3D "keycap" buttons and the lecture path. Everything else stays quiet. */
 :root{
@@ -178,3 +178,58 @@ h1,h2,h3,p{margin:0}
 
 .disc-note{margin-top:14px;font-size:13px;line-height:1.4;color:var(--mut);background:#ffffff0d;border:1px solid #ffffff1a;border-radius:12px;padding:8px 12px}
 .disc-note{margin-bottom:22px}
+
+/* ================= Apple-style polish: soft depth, glass bars, spring motion ================= */
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);--r:20px;
+  --glass:rgba(24,36,42,.66);--shadow:0 1px 2px rgba(0,0,0,.18),0 12px 32px -12px rgba(0,0,0,.45)}
+:root[data-theme="light"]{--glass:rgba(255,255,255,.72);--shadow:0 1px 2px rgba(20,40,50,.08),0 14px 34px -14px rgba(20,40,50,.25)}
+html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;font-weight:500;-webkit-font-smoothing:antialiased;letter-spacing:-.011em}
+h1,h2,h3,.title,.qhead,.nm{letter-spacing:-.025em;font-weight:700}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(1200px 600px at 50% -10%,color-mix(in srgb,var(--blue) 14%,transparent),transparent 70%),var(--bg)}
+
+/* glass top bars */
+.top,.qtop{position:sticky;top:0;z-index:40;backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);background:var(--glass);border-bottom:1px solid color-mix(in srgb,var(--edge) 55%,transparent);max-width:none;padding:12px max(18px,calc((100% - 1280px)/2 + 18px))}
+.ibtn{border-radius:12px;transition:transform .35s var(--spring),background .2s}
+.ibtn:active{transform:scale(.9)}
+
+/* softer, calmer buttons (keep the 3D hint, less chunky) */
+.key{border-radius:16px;border-width:1.5px;border-bottom-width:4px;font-weight:700;transition:transform .35s var(--spring),border-bottom-width .12s,filter .2s,box-shadow .3s var(--ease);box-shadow:var(--shadow)}
+.key:hover{transform:translateY(-1px)}
+.key:active{transform:translateY(2px) scale(.985);border-bottom-width:2px}
+.opt{border-radius:18px;transition:transform .35s var(--spring),background .25s,border-color .25s,opacity .3s,box-shadow .3s var(--ease);box-shadow:var(--shadow)}
+.opt:not(:disabled):hover{transform:translateY(-2px)}
+.opt:not(:disabled):active{transform:scale(.98)}
+.card,.fb,.resbar{border-radius:var(--r);box-shadow:var(--shadow)}
+.stage,.demo{border-radius:22px}
+.pbar{border-radius:99px;overflow:hidden}.pbar i{transition:width .7s var(--ease)}
+
+/* ---- screen transitions ---- */
+#app{transition:opacity .17s ease,transform .17s ease,filter .17s ease}
+#app.leaving{opacity:0;transform:scale(.985) translateY(6px);filter:blur(6px)}
+#app.dimmed{opacity:.0;filter:blur(10px);transform:scale(.97);transition-duration:.6s}
+@keyframes viewIn{from{opacity:0;transform:translateY(14px) scale(.99);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+#app>*{animation:viewIn .6s var(--ease) both}
+.disc,.node{animation:rise .7s var(--ease) both}
+.node:nth-child(1){animation-delay:.05s}.node:nth-child(2){animation-delay:.1s}.node:nth-child(3){animation-delay:.15s}.node:nth-child(4){animation-delay:.2s}
+.node:nth-child(5){animation-delay:.25s}.node:nth-child(6){animation-delay:.3s}.node:nth-child(7){animation-delay:.35s}.node:nth-child(8){animation-delay:.4s}
+.qhead{animation:rise .55s var(--ease) both}
+.opt{animation:rise .6s var(--ease) both}
+.opt:nth-of-type(1){animation-delay:.05s}.opt:nth-of-type(2){animation-delay:.1s}.opt:nth-of-type(3){animation-delay:.15s}.opt:nth-of-type(4){animation-delay:.2s}.opt:nth-of-type(5){animation-delay:.25s}
+.fb{animation:rise .5s var(--spring) both}
+.resbar{transition:background .3s,color .3s}
+
+/* ---- ad: fades up from the dimmed quiz, fades out into the results ---- */
+.ad{opacity:0;transition:opacity .7s var(--ease),backdrop-filter .7s;background:rgba(5,9,11,.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.ad.in{opacity:1}
+.ad.out{opacity:0;pointer-events:none}
+.ad .vwrap{transform:scale(.94) translateY(18px);opacity:0;transition:transform .9s var(--ease) .1s,opacity .9s var(--ease) .1s;box-shadow:0 30px 80px -20px #000}
+.ad.in .vwrap{transform:none;opacity:1}
+.ad.out .vwrap{transform:scale(1.03);opacity:0;transition-duration:.5s;transition-delay:0s}
+.ad .cta{transform:translateY(14px);opacity:0;transition:transform .9s var(--ease) .35s,opacity .9s var(--ease) .35s}
+.ad.in .cta{transform:none;opacity:1}
+.ad .skip{backdrop-filter:blur(10px);transition:opacity .4s,transform .35s var(--spring)}
+.ad .skip:not([disabled]){opacity:1;transform:scale(1.04)}
+
+@media (prefers-reduced-motion:reduce){#app>*,.disc,.node,.qhead,.opt,.fb{animation:none!important}}
