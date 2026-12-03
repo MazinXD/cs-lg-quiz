@@ -1,13 +1,13 @@
 /* CS LG study site – shell, quiz logic, progress, ads */
 (function () {
-  const TG = 'https://t.me/MAZIN_ALKHAYAT';
+  const TG = 'https://t.me/MNOTES_UPDATES';
   // id, name, glyph, colour, dark edge
   const LECTURES = [
     ['02', 'Windows', '⊞', '#1c9be0', '#157cb8'], ['03', 'Microsoft Word', 'W', '#3b7ddd', '#2c60b0'], ['04', 'Microsoft Excel', 'X', '#26b36d', '#1c8a53'],
     ['05', 'Microsoft PowerPoint', 'P', '#f06a3a', '#c24f26'], ['06', 'Advanced Word', 'W+', '#6f63e8', '#5247bd'], ['07', 'Advanced Excel', 'X+', '#12a38f', '#0d7d6d'],
     ['08', 'Advanced PowerPoint', 'P+', '#e8478a', '#bb3369'], ['09', 'Email', '✉', '#a066f2', '#7d49c4']
   ];
-  const ADS = { '02': 'ads/ad-02-intro.mp4', '03': 'ads/ad-03-general.mp4' };
+  const ADS = { '02': 'ads/m/ad-02-intro.mp4', '03': 'ads/m/ad-03-general.mp4' };
   const SKIP_AT = 0.35;
   const KEY = 'cslg.v1';
   const $ = (s, r = document) => r.querySelector(s);
@@ -31,7 +31,7 @@
     if (ADS[id]) return ADS[id];
     if (!P.adOrder) { P.adOrder = shuffle([1, 2, 3, 4, 5, 6]); save(); }
     const n = parseInt(id, 10) - 4;
-    return `ads/ad-v${P.adOrder[Math.max(0, Math.min(5, n))]}.mp4`;
+    return `ads/m/ad-v${P.adOrder[Math.max(0, Math.min(5, n))]}.mp4`;
   }
 
   const dayStr = (d) => d.toISOString().slice(0, 10);
@@ -80,7 +80,7 @@
       ${dash(nodes, nextId)}
       <div class="path">${nodes.map(n => `<div class="node ${n.ready ? '' : 'lock'}"><button class="disc" style="--c:${n.c};--cd:${n.cd}" data-l="${n.id}" ${n.ready ? '' : 'disabled'} aria-label="Lecture ${n.id} ${n.name}">${n.ready ? n.gl : '🔒'}${n.ready && n.id === nextId ? '<span class="start">START</span>' : ''}${n.pct ? `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff55" stroke-width="5"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${n.pct * 2.89} 289" transform="rotate(-90 50 50)"/></svg>` : ''}</button><div class="nm">Lecture ${n.id}: ${n.name}</div><div class="sb">${n.sub}</div></div>`).join('')}</div>
       <div class="homefoot">${marked.map(([id, c]) => `<a class="key sq" href="#/saved/${id}">★ Saved from lecture ${id} (${c})</a>`).join('')}
-        <div>Free practice by Mazen Al-Khayyat. Make your own lecture notes with M Notes.</div><a class="key blue" href="${TG}" target="_blank" rel="noopener">Get M Notes on Telegram</a></div></div>`);
+        <div>Free practice by Mazen Al-Khayyat. Make your own lecture notes with M Notes.</div><a class="key blue" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a></div></div>`);
     root.appendChild(page);
     UI.animRing(page); const gb = $('[data-go]', page); if (gb) gb.onclick = () => { location.hash = '#/lec/' + gb.dataset.go; };
     page.querySelectorAll('.disc:not([disabled])').forEach(b => b.onclick = () => { location.hash = '#/lec/' + b.dataset.l; });
@@ -326,8 +326,8 @@
   /* ---------- ads ---------- */
   function showAd(id, done) {
     const src = adFor(id);
-    const ad = el(`<div class="ad"><div class="vwrap"><video playsinline preload="auto" src="${src}"></video><div class="tag">Ad · M Notes</div><button class="skip" disabled>Skip in …</button><div class="track"><i></i></div></div>
-      <div class="cta"><a class="key blue big" href="${TG}" target="_blank" rel="noopener">Get M Notes on Telegram</a><button class="key big hidden" id="adc">Continue to results</button></div></div>`);
+    const ad = el(`<div class="ad"><div class="vwrap"><video playsinline webkit-playsinline muted preload="auto" src="${src}"></video><button class="snd" hidden>🔊 Tap for sound</button><div class="tag">Ad · M Notes</div><button class="skip" disabled>Skip in …</button><div class="track"><i></i></div></div>
+      <div class="cta"><a class="key blue big" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a><button class="key big hidden" id="adc">Continue to results</button></div></div>`);
     root.classList.add('dimmed'); if (window.SFX) { SFX.whoosh(); SFX.duck(true); }
     document.body.appendChild(ad);
     requestAnimationFrame(() => requestAnimationFrame(() => ad.classList.add('in')));
@@ -344,7 +344,18 @@
       else sk.textContent = `Skip in ${Math.ceil(v.duration * SKIP_AT - v.currentTime)}s`;
     };
     v.onended = end;
-    const p = v.play(); if (p && p.catch) p.catch(() => { v.controls = true; });
+    // iOS: start muted (always allowed), offer sound with a tap; never leave the viewer stuck
+    v.muted = true; const sb = $('.snd', ad);
+    const unmute = () => { v.muted = false; sb.hidden = true; if (v.paused) v.play().catch(() => { }); };
+    sb.onclick = unmute;
+    let last = -1, stuck = 0;
+    const wd = setInterval(() => {
+      if (ended) return clearInterval(wd);
+      if (v.currentTime === last && !v.ended) { if (++stuck >= 5) { cb.classList.remove('hidden'); sk.disabled = false; sk.textContent = 'Skip ad ▶'; } } else { stuck = 0; last = v.currentTime; }
+    }, 1500);
+    const p = v.play();
+    if (p && p.then) p.then(() => { if (v.muted) sb.hidden = false; }).catch(() => { v.controls = true; cb.classList.remove('hidden'); });
+    setTimeout(() => { if (!ended && v.readyState < 2) { cb.classList.remove('hidden'); } }, 8000);
   }
 
   window.addEventListener('DOMContentLoaded', () => {

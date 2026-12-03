@@ -71,7 +71,7 @@
     layout(instant) {
       const W = this.wrap.clientWidth, H = this.wrap.clientHeight; if (!W || !H) return;
       this.W = W; this.H = H;
-      const z = this.playing ? (this.isPortrait() ? 1.9 : 1.55) : 1;
+      const z = this.playing && !this.fxFull ? (this.isPortrait() ? 1.9 : 1.55) : 1;
       this.zoom = z; this.s = z === 1 ? Math.min(W / DW, H / DH) : (W * z) / DW;
       this.follow(this.cx, this.cy, instant);
     },
@@ -140,7 +140,17 @@
       if (typeof s === 'string') {
         s = s.trim();
         if (s[0] === '=') { this.say(s.slice(1).trim()); await sleep(Math.max(1300, s.length * 38)); return; }
-        if (s[0] === '!') { if (window.FX) await FX.run(s.slice(1).trim(), this.wrap, () => this.check(t)); return; }
+        if (s[0] === '!') {
+          if (!window.FX) return;
+          // dock the drawn example onto the real app window (zoomed out so the whole app shows), landscape only
+          const app = String(this.frame || '').split('_')[0], R = { word: [4, 140, 1436, 618], excel: [4, 146, 1436, 590], ppt: [4, 140, 1436, 618] }[app];
+          const dock = R && !this.isPortrait() && /^(word|excel|ppt)_/.test(String(this.frame));
+          if (dock) { this.fxFull = true; this.layout(false); }
+          await sleep(dock ? 900 : 500); await this.check(t);
+          try { await FX.run(s.slice(1).trim(), this.wrap, () => this.check(t), dock ? { host: this.cam, rect: R } : null); }
+          finally { if (dock) { this.fxFull = false; if (this.playing) this.layout(false); } }
+          return;
+        }
         if (s[0] === '~') { const lb = s.slice(1).trim(); return this.point(lb[0] === '[' ? JSON.parse(lb) : lb, t); }
         if (s[0] === '>') { return this.step(s.slice(1), t); }
         if (s[0] === '@' || /^(word|excel|ppt)\.\w+$/.test(s)) {

@@ -35,13 +35,13 @@
     has(n) { return !!REG[n.replace(/:nope$/, '')]; },
     names() { return Object.keys(REG); },
     clear(wrap) { (wrap || document).querySelectorAll('.fxp').forEach(e => e.remove()); },
-    async run(name, wrap, check) {
+    async run(name, wrap, check, dock) {
       let nope = /:nope$/.test(name); name = name.replace(/:nope$/, ''); let spec = REG[name]; if (!spec) return; if (typeof spec === 'function') spec = spec(); if (nope) spec = Object.assign({}, spec, { nope: true });
       const chk = check || (async () => { });
       FX.clear(wrap);
       const p = document.createElement('div'); p.className = 'fxp';
       p.innerHTML = `<div class="fxw"><div class="fxbar"><span class="fxchip">Before</span><span class="fxt">${spec.t || ''}</span></div><div class="cv"><div class="ly a">${spec.a || ''}</div><div class="ly b">${spec.b || ''}</div></div></div>`;
-      wrap.appendChild(p);
+      if (dock) { p.classList.add('dock'); const r = dock.rect; p.style.cssText = `inset:auto;left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px;`; dock.host.appendChild(p); } else wrap.appendChild(p);
       try {
         const cv = p.querySelector('.cv'), chip = p.querySelector('.fxchip');
         requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('on')));

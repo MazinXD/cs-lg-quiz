@@ -55,11 +55,12 @@
     get on() { return on; },
     start() {
       if (!init()) return;
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state !== 'running') { try { const r = ctx.resume(); if (r && r.then) r.then(() => { nextT = 0; loop(); level(); }).catch(() => { }); } catch (e) { } }
       if (!started) { started = true; timer = setInterval(loop, 600); }
       loop(); level();
     },
     toggle() {
+      if (on && (!ctx || ctx.state !== 'running')) { S.start(); return on; } // first tap only unlocks sound
       on = !on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { }
       if (on) S.start(); else level();
       document.querySelectorAll('.sndbtn').forEach(b => { b.textContent = on ? '🔊' : '🔇'; });
@@ -83,7 +84,8 @@
     }
   };
   window.SFX = S;
-  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { if (on) S.start(); }, { capture: true }));
+  // browsers only unlock audio inside a real tap/click/key: keep trying on every gesture until it is running
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, e => { if (e.target && e.target.closest && e.target.closest('.sndbtn')) return; if (on && (!ctx || ctx.state !== 'running')) S.start(); }, { capture: true }));
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('button,a.key,.opt');
