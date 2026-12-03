@@ -17,7 +17,7 @@
 
   /* ---------- storage ---------- */
   let P;
-  function load() { try { P = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { P = {}; } P.lec = P.lec || {}; P.marks = P.marks || {}; P.adOrder = P.adOrder || null; P.theme = P.theme || 'dark'; P.best = P.best || 0; }
+  function load() { try { P = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { P = {}; } P.lec = P.lec || {}; P.marks = P.marks || {}; P.adOrder = P.adOrder || null; P.theme = P.theme || 'dark'; P.best = P.best || 0; P.days = P.days || []; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } }
   load();
   document.documentElement.dataset.theme = P.theme;
@@ -34,6 +34,9 @@
     return `ads/ad-v${P.adOrder[Math.max(0, Math.min(5, n))]}.mp4`;
   }
 
+  const dayStr = (d) => d.toISOString().slice(0, 10);
+  function markDay() { const t = dayStr(new Date()); if (P.days[P.days.length - 1] !== t) { P.days.push(t); P.days = P.days.slice(-400); save(); } }
+  function dayStreak() { let n = 0; const d = new Date(); const has = (x) => P.days.includes(dayStr(x)); if (!has(d)) d.setDate(d.getDate() - 1); while (has(d)) { n++; d.setDate(d.getDate() - 1); } return n; }
   const root = $('#app');
   let Z;
 
@@ -74,12 +77,22 @@
     const page = el(`<div class="home">
       <div class="top"><div class="logo">M</div><div class="title">CS LG</div><div class="spacer"></div><span class="chip star" title="Total of your best scores">★ ${totalBest}</span>${themeBtn()}</div>
       <div class="hero"><h1>Practice the way you will use it</h1><p>Answer a question, then watch the real program do it, right or wrong. Eight lectures, one path.</p><p class="disc-note">This site was created by Mazen Al-Khayyat. We are not responsible for any error or mistake on this site.</p></div>
+      ${dash(nodes, nextId)}
       <div class="path">${nodes.map(n => `<div class="node ${n.ready ? '' : 'lock'}"><button class="disc" style="--c:${n.c};--cd:${n.cd}" data-l="${n.id}" ${n.ready ? '' : 'disabled'} aria-label="Lecture ${n.id} ${n.name}">${n.ready ? n.gl : '🔒'}${n.ready && n.id === nextId ? '<span class="start">START</span>' : ''}${n.pct ? `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff55" stroke-width="5"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${n.pct * 2.89} 289" transform="rotate(-90 50 50)"/></svg>` : ''}</button><div class="nm">Lecture ${n.id}: ${n.name}</div><div class="sb">${n.sub}</div></div>`).join('')}</div>
       <div class="homefoot">${marked.map(([id, c]) => `<a class="key sq" href="#/saved/${id}">★ Saved from lecture ${id} (${c})</a>`).join('')}
         <div>Free practice by Mazen Al-Khayyat. Make your own lecture notes with M Notes.</div><a class="key blue" href="${TG}" target="_blank" rel="noopener">Get M Notes on Telegram</a></div></div>`);
     root.appendChild(page);
+    UI.animRing(page); const gb = $('[data-go]', page); if (gb) gb.onclick = () => { location.hash = '#/lec/' + gb.dataset.go; };
     page.querySelectorAll('.disc:not([disabled])').forEach(b => b.onclick = () => { location.hash = '#/lec/' + b.dataset.l; });
     $('.themebtn', page).onclick = toggleTheme;
+  }
+
+  function dash(nodes, nextId) {
+    const ready = nodes.filter(n => n.ready), done = ready.filter(n => n.done).length, started = ready.filter(n => P.lec[n.id] && (P.lec[n.id].best != null || (P.lec[n.id].attempt && P.lec[n.id].attempt.idx))).length;
+    const pct = ready.length ? Math.round(done / ready.length * 100) : 0, st = dayStreak();
+    const cont = nodes.find(n => n.ready && P.lec[n.id] && P.lec[n.id].attempt && P.lec[n.id].attempt.idx && P.lec[n.id].attempt.idx < P.lec[n.id].attempt.qids.length) || nodes.find(n => n.id === nextId);
+    const lab = cont ? (P.lec[cont.id] && P.lec[cont.id].attempt && P.lec[cont.id].attempt.idx ? 'Continue' : 'Start') + ' lecture ' + cont.id : '';
+    return `<div class="dash">${UI.ring(pct, pct + '%', 'mastered')}<div class="meta"><b>Your progress</b><div class="stats"><em>🔥 ${st} day${st === 1 ? '' : 's'} streak</em><em>${started}/${ready.length} started</em></div>${cont ? `<button class="key go" data-go="${cont.id}">${lab} ▶</button>` : '<span>All lectures complete. Great work!</span>'}</div></div>`;
   }
 
   /* ---------- quiz ---------- */
@@ -88,7 +101,7 @@
     const saved = P.lec[id] && P.lec[id].attempt;
     let at = saved && saved.qids && saved.qids.length === L.questions.length ? saved : null;
     if (!at) at = newAttempt(L);
-    Z = { L, id, at, busy: false, mode: 'q', savedOnly: !!savedOnly };
+    Z = { L, id, at, busy: false, mode: 'q', savedOnly: !!savedOnly }; markDay();
     document.title = `Lecture ${id} – ${L.title}`;
     root.innerHTML = '';
     const q = el(`<div class="quiz">
@@ -228,7 +241,7 @@
     const ok = await runDemo(q, oi);
     if (ok === false) return;
     closeDemoSoft(); setProgress();
-    if (window.SFX) (o.ok ? SFX.good() : SFX.bad());
+    if (window.SFX) (o.ok ? SFX.good() : SFX.bad()); UI.buzz(o.ok ? 15 : [30, 50, 30]);
     const fb = el(`<div class="fb ${o.ok ? 'ok' : 'bad'}"><div class="why"><b class="t">${o.ok ? 'Nicely done!' : 'Not quite'}</b>${esc(o.ok ? q.explain : o.res)}</div><div class="row">${o.ok ? '' : '<button class="key go" id="showc">▶ Show correct answer</button>'}<button class="key ${o.ok ? 'go' : ''}" id="cont">${o.ok ? 'Continue' : 'Leave it for the end'}</button></div></div>`);
     pane.appendChild(fb); fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     Z.busy = false; updateNav();
@@ -261,6 +274,7 @@
 
   function finish() {
     const at = Z.at, total = at.qids.length, score = at.qids.filter(id => at.ans[id] && at.ans[id].ok).length;
+    if (at.retry) { if (window.SFX) SFX.done(); showResults(); return; }
     const pr = P.lec[Z.id] = P.lec[Z.id] || {};
     pr.best = Math.max(pr.best || 0, score); pr.total = total; pr.last = score; pr.attempt = at; save();
     if (window.SFX) SFX.done();
@@ -286,9 +300,13 @@
     const saved = Z.L.questions.filter(q => isMarked(q.id));
     const pane = $('#qpane'); pane.innerHTML = '';
     if (!Z.savedOnly) {
-      pane.appendChild(el(`<div class="card"><div class="qmeta">Your result</div><div class="score">${st.score} / ${total}</div>
-        <p style="color:var(--mut);margin:8px 0 14px;font-size:16px;line-height:1.5">${wrong.length + skipped.length ? `${wrong.length} wrong and ${skipped.length} skipped. Watch them below.` : 'Perfect! Every answer was right.'}</p>
-        <div class="row"><button class="key go" id="again">↻ Try again (new order)</button><button class="key" id="hm">All lectures</button></div></div>`));
+      const pc = Math.round(st.score / total * 100), msg = pc === 100 ? 'Perfect! Every answer was right.' : pc >= 80 ? 'Excellent work!' : pc >= 60 ? 'Good. A little more practice and you are there.' : 'Keep going. Watch the ones you missed below.';
+      const left = wrong.length + skipped.length;
+      pane.appendChild(el(`<div class="card rescard"><div class="qmeta">Your result</div>${UI.ring(pc, st.score + '/' + total, pc + '%').replace('sring', 'sring big')}${Hama.html(pc >= 80 ? 'cheer' : 'point', 90)}
+        <p style="color:var(--mut);margin:8px 0 14px;font-size:16px;line-height:1.5">${msg}${left ? ` ${wrong.length} wrong, ${skipped.length} skipped.` : ''}</p>
+        <div class="row">${left ? '<button class="key go" id="retry">Retry the ones I missed</button>' : ''}<button class="key ${left ? '' : 'go'}" id="again">↻ Try again (new order)</button><button class="key" id="hm">All lectures</button></div></div>`));
+      UI.animRing(pane); Hama.start(pane); if (pc >= 80) { UI.confetti(); UI.buzz([20, 40, 20, 40, 60]); }
+      const rb = $('#retry'); if (rb) rb.onclick = () => { const ids = wrong.concat(skipped); const a2 = { qids: ids.slice(), idx: 0, ans: {}, orders: {}, retry: true }; ids.forEach(i => { a2.orders[i] = shuffle([0, 1, 2, 3, 4]); }); Z.at = a2; showQuestion(); };
       $('#again').onclick = () => { Z.at = newAttempt(Z.L); persist(); showQuestion(); };
       $('#hm').onclick = () => { location.hash = '#/'; };
     } else {
@@ -329,5 +347,8 @@
     const p = v.play(); if (p && p.catch) p.catch(() => { v.controls = true; });
   }
 
-  window.addEventListener('DOMContentLoaded', route);
+  window.addEventListener('DOMContentLoaded', () => {
+    route();
+    UI.loader('Loading…', 1100, () => { if (!P.welcomed) UI.welcome(() => { P.welcomed = 1; save(); }); });
+  });
 })();
