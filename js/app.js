@@ -37,6 +37,8 @@
   const dayStr = (d) => d.toISOString().slice(0, 10);
   function markDay() { const t = dayStr(new Date()); if (P.days[P.days.length - 1] !== t) { P.days.push(t); P.days = P.days.slice(-400); save(); } }
   function dayStreak() { let n = 0; const d = new Date(); const has = (x) => P.days.includes(dayStr(x)); if (!has(d)) d.setDate(d.getDate() - 1); while (has(d)) { n++; d.setDate(d.getDate() - 1); } return n; }
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  const thirdOf = (at) => Math.max(1, Math.ceil(at.qids.filter(i => !(at.ans[i] && !at.ans[i].skipped)).length / 3));
   const root = $('#app');
   let Z;
 
@@ -76,12 +78,13 @@
     const marked = LECTURES.map(([id]) => [id, Object.keys(P.marks).filter(k => k.startsWith(id + ':')).length]).filter(x => x[1] && window.LECS[x[0]]);
     const page = el(`<div class="home">
       <div class="top"><div class="logo">M</div><div class="title">CS LG</div><div class="spacer"></div><span class="chip star" title="Total of your best scores">★ ${totalBest}</span>${themeBtn()}</div>
-      <div class="hero"><h1>Practice the way you will use it</h1><p>Answer a question, then watch the real program do it, right or wrong. Eight lectures, one path.</p><p class="disc-note">This site was created by Mazen Al-Khayyat. We are not responsible for any error or mistake on this site.</p></div>
+      <div class="hero"><h1>Practice the way you will use it</h1><p>Answer a question, then watch the real program do it, right or wrong. Eight lectures, one path.</p><div class="statrow" id="stats"></div><button class="key instbtn" id="inst" ${standalone ? 'hidden' : ''}>⬇ Install as an app</button><p class="disc-note">This site was created by Mazen Al-Khayyat. We are not responsible for any error or mistake on this site.</p></div>
       ${dash(nodes, nextId)}
-      <div class="path">${nodes.map(n => `<div class="node ${n.ready ? '' : 'lock'}"><button class="disc" style="--c:${n.c};--cd:${n.cd}" data-l="${n.id}" ${n.ready ? '' : 'disabled'} aria-label="Lecture ${n.id} ${n.name}">${n.ready ? n.gl : '🔒'}${n.ready && n.id === nextId ? '<span class="start">START</span>' : ''}${n.pct ? `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff55" stroke-width="5"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${n.pct * 2.89} 289" transform="rotate(-90 50 50)"/></svg>` : ''}</button><div class="nm">Lecture ${n.id}: ${n.name}</div><div class="sb">${n.sub}</div></div>`).join('')}</div>
+      <div class="path">${nodes.map(n => `<div class="node ${n.ready ? '' : 'lock'}"><button class="disc" style="--c:${n.c};--cd:${n.cd}" data-l="${n.id}" ${n.ready ? '' : 'disabled'} aria-label="Lecture ${n.id} ${n.name}">${n.ready ? n.gl : '🔒'}${n.ready && n.id === nextId ? '<span class="start">START</span>' : ''}${n.pct ? `<svg class="pring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff55" stroke-width="5"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${n.pct * 2.89} 289" transform="rotate(-90 50 50)"/></svg>` : ''}</button><div class="nm">Lecture ${n.id}: ${n.name}</div><div class="sb">${n.sub}</div></div>`).join('')}</div>
       <div class="homefoot">${marked.map(([id, c]) => `<a class="key sq" href="#/saved/${id}">★ Saved from lecture ${id} (${c})</a>`).join('')}
         <div>Free practice by Mazen Al-Khayyat. Make your own lecture notes with M Notes.</div><a class="key blue" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a></div></div>`);
     root.appendChild(page);
+    $('#inst', page).onclick = UI.install; Stats.show($('#stats', page));
     UI.animRing(page); const gb = $('[data-go]', page); if (gb) gb.onclick = () => { location.hash = '#/lec/' + gb.dataset.go; };
     page.querySelectorAll('.disc:not([disabled])').forEach(b => b.onclick = () => { location.hash = '#/lec/' + b.dataset.l; });
     $('.themebtn', page).onclick = toggleTheme;
@@ -101,7 +104,7 @@
     const saved = P.lec[id] && P.lec[id].attempt;
     let at = saved && saved.qids && saved.qids.length === L.questions.length ? saved : null;
     if (!at) at = newAttempt(L);
-    Z = { L, id, at, busy: false, mode: 'q', savedOnly: !!savedOnly }; markDay();
+    Z = { L, id, at, busy: false, mode: 'q', savedOnly: !!savedOnly, solved: 0, adShown: false, thresh: thirdOf(at) }; markDay();
     document.title = `Lecture ${id} – ${L.title}`;
     root.innerHTML = '';
     const q = el(`<div class="quiz">
@@ -233,7 +236,7 @@
   async function choose(oi) {
     if (Z.busy) return; Z.busy = true; updateNav();
     const at = Z.at, qid = at.qids[at.idx], q = qById(qid), o = q.opts[oi];
-    at.ans[qid] = { o: oi, ok: !!o.ok };
+    at.ans[qid] = { o: oi, ok: !!o.ok }; Z.solved = (Z.solved || 0) + 1;
     persist();
     const pane = $('#qpane');
     pane.querySelectorAll('.opt').forEach(b => { b.disabled = true; const i = +b.dataset.o; if (i === oi) b.classList.add(o.ok ? 'right' : 'wrong'); else b.classList.add('dim'); });
@@ -268,6 +271,7 @@
   }
   function next() {
     Z.busy = false;
+    if (!Z.savedOnly && !Z.adShown && Z.solved >= Z.thresh) { Z.adShown = true; showAd(Z.id, () => { }); }
     Z.at.idx++; persist();
     if (Z.at.idx >= Z.at.qids.length) finish(); else showQuestion();
   }
@@ -278,7 +282,7 @@
     const pr = P.lec[Z.id] = P.lec[Z.id] || {};
     pr.best = Math.max(pr.best || 0, score); pr.total = total; pr.last = score; pr.attempt = at; save();
     if (window.SFX) SFX.done();
-    showAd(Z.id, () => showResults());
+    showResults();
   }
 
   function listItem(q, a, why) {
@@ -306,8 +310,8 @@
         <p style="color:var(--mut);margin:8px 0 14px;font-size:16px;line-height:1.5">${msg}${left ? ` ${wrong.length} wrong, ${skipped.length} skipped.` : ''}</p>
         <div class="row">${left ? '<button class="key go" id="retry">Retry the ones I missed</button>' : ''}<button class="key ${left ? '' : 'go'}" id="again">↻ Try again (new order)</button><button class="key" id="hm">All lectures</button></div></div>`));
       UI.animRing(pane); Hama.start(pane); if (pc >= 80) { UI.confetti(); UI.buzz([20, 40, 20, 40, 60]); }
-      const rb = $('#retry'); if (rb) rb.onclick = () => { const ids = wrong.concat(skipped); const a2 = { qids: ids.slice(), idx: 0, ans: {}, orders: {}, retry: true }; ids.forEach(i => { a2.orders[i] = shuffle([0, 1, 2, 3, 4]); }); Z.at = a2; showQuestion(); };
-      $('#again').onclick = () => { Z.at = newAttempt(Z.L); persist(); showQuestion(); };
+      const rb = $('#retry'); if (rb) rb.onclick = () => { const ids = wrong.concat(skipped); const a2 = { qids: ids.slice(), idx: 0, ans: {}, orders: {}, retry: true }; ids.forEach(i => { a2.orders[i] = shuffle([0, 1, 2, 3, 4]); }); Z.at = a2; Z.solved = 0; Z.adShown = false; Z.thresh = thirdOf(a2); showQuestion(); };
+      $('#again').onclick = () => { Z.at = newAttempt(Z.L); persist(); Z.solved = 0; Z.adShown = false; Z.thresh = thirdOf(Z.at); showQuestion(); };
       $('#hm').onclick = () => { location.hash = '#/'; };
     } else {
       pane.appendChild(el(`<div class="card"><div class="qmeta">Lecture ${Z.id}</div><div class="qhead">Saved questions</div><div class="row" style="margin-top:12px"><button class="key" id="hm">All lectures</button></div></div>`));
@@ -323,11 +327,30 @@
     setRes('', '');
   }
 
+  /* ---------- anonymous visitor counter (no names) ---------- */
+  const Stats = (function () {
+    const B = 'https://abacus.jasoncameron.dev', NS = 'cslg-hmu-quiz';
+    const j = (u) => fetch(u).then(r => r.ok ? r.json() : { value: 0 }).then(d => +d.value || 0).catch(() => null);
+    const min = () => Math.floor(Date.now() / 60000);
+    let nodeEl = null, timer = 0;
+    async function refresh() {
+      if (!nodeEl || !nodeEl.isConnected) return;
+      let total = P.seen ? await j(`${B}/get/${NS}/visitors`) : await j(`${B}/hit/${NS}/visitors`);
+      if (!P.seen && total != null) { P.seen = 1; save(); }
+      const m = min(); const [a, b] = await Promise.all([j(`${B}/get/${NS}/m${m}`), j(`${B}/get/${NS}/m${m - 1}`)]);
+      const on = Math.max(a || 0, b || 0, 1);
+      if (total == null) { nodeEl.innerHTML = ''; return; }
+      nodeEl.innerHTML = `<span>👥 <b>${total.toLocaleString()}</b> students visited</span><span><i class="live"></i> <b>${on}</b> online now</span>`;
+    }
+    function beat() { if (!document.hidden) j(`${B}/hit/${NS}/m${min()}`); }
+    return { show(n) { nodeEl = n; refresh(); clearInterval(timer); timer = setInterval(() => { beat(); refresh(); }, 60000); beat(); } };
+  })();
+
   /* ---------- ads ---------- */
   function showAd(id, done) {
     const src = adFor(id);
-    const ad = el(`<div class="ad"><div class="vwrap"><video playsinline webkit-playsinline muted preload="auto" src="${src}"></video><button class="snd" hidden>🔊 Tap for sound</button><div class="tag">Ad · M Notes</div><button class="skip" disabled>Skip in …</button><div class="track"><i></i></div></div>
-      <div class="cta"><a class="key blue big" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a><button class="key big hidden" id="adc">Continue to results</button></div></div>`);
+    const ad = el(`<div class="ad"><div class="vwrap"><video playsinline webkit-playsinline preload="auto" src="${src}"></video><button class="snd" hidden>🔊 Tap for sound</button><div class="tag">Ad · M Notes</div><button class="skip" disabled>Skip in …</button><div class="track"><i></i></div></div>
+      <div class="cta"><a class="key blue big" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a><button class="key big hidden" id="adc">Continue</button></div></div>`);
     root.classList.add('dimmed'); if (window.SFX) { SFX.whoosh(); SFX.duck(true); }
     document.body.appendChild(ad);
     requestAnimationFrame(() => requestAnimationFrame(() => ad.classList.add('in')));
@@ -345,7 +368,7 @@
     };
     v.onended = end;
     // iOS: start muted (always allowed), offer sound with a tap; never leave the viewer stuck
-    v.muted = true; const sb = $('.snd', ad);
+    const sb = $('.snd', ad);
     const unmute = () => { v.muted = false; sb.hidden = true; if (v.paused) v.play().catch(() => { }); };
     sb.onclick = unmute;
     let last = -1, stuck = 0;
@@ -353,13 +376,14 @@
       if (ended) return clearInterval(wd);
       if (v.currentTime === last && !v.ended) { if (++stuck >= 5) { cb.classList.remove('hidden'); sk.disabled = false; sk.textContent = 'Skip ad ▶'; } } else { stuck = 0; last = v.currentTime; }
     }, 1500);
+    v.muted = false; v.volume = 1;
     const p = v.play();
-    if (p && p.then) p.then(() => { if (v.muted) sb.hidden = false; }).catch(() => { v.controls = true; cb.classList.remove('hidden'); });
+    if (p && p.then) p.then(() => { }).catch(() => { v.muted = true; v.play().then(() => { sb.hidden = false; }).catch(() => { v.controls = true; cb.classList.remove('hidden'); }); });
     setTimeout(() => { if (!ended && v.readyState < 2) { cb.classList.remove('hidden'); } }, 8000);
   }
 
   window.addEventListener('DOMContentLoaded', () => {
     route();
-    UI.loader('Loading…', 1100, () => { if (!P.welcomed) UI.welcome(() => { P.welcomed = 1; save(); }); });
+    UI.loader('Loading…', 1100);
   });
 })();

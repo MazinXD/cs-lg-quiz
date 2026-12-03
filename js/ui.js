@@ -37,7 +37,7 @@
   }
   function ring(pct, label, sub) {
     const C = 2 * Math.PI * 52;
-    return `<div class="sring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bgc"/><circle cx="60" cy="60" r="52" class="fgc" style="stroke-dasharray:0 ${C}" data-to="${pct / 100 * C}" data-c="${C}"/></svg><div class="sin"><b>${label}</b><span>${sub || ''}</span></div></div>`;
+    return `<div class="sring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bgc"/><circle cx="60" cy="60" r="52" class="fgc" ${pct > 0 ? '' : 'hidden'} style="stroke-dasharray:0 ${C}" data-to="${pct / 100 * C}" data-c="${C}"/></svg><div class="sin"><b>${label}</b><span>${sub || ''}</span></div></div>`;
   }
   function animRing(root) { root.querySelectorAll('.fgc').forEach(c => requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'stroke-dasharray 1.1s cubic-bezier(.3,.7,.2,1)'; c.style.strokeDasharray = c.dataset.to + ' ' + c.dataset.c; }))); }
   // keyboard: 1-5 / A-E pick, Enter or → continue
