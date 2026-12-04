@@ -54,6 +54,9 @@
     Engine.cancel();
     const h = location.hash.replace(/^#\/?/, '');
     let m;
+    const inq = /^(lec|saved)\/\d+/.test(h);
+    document.documentElement.classList.toggle('inquiz', inq);
+    window.scrollTo(0, 0);
     if ((m = /^saved\/(\d+)/.exec(h)) && window.LECS && window.LECS[m[1]]) startQuiz(m[1], true);
     else if ((m = /^lec\/(\d+)/.exec(h)) && window.LECS && window.LECS[m[1]]) startQuiz(m[1]);
     else {
@@ -64,7 +67,11 @@
   }
   // The ad is owed when the student leaves after solving a third of the questions that were still unanswered
   // when they came in (or since the last ad). Finishing the whole lecture always shows it (see finish()).
-  function needAd() { return !!(Z && Z.active && !Z.savedOnly && Z.mode === 'q' && Z.solved >= Z.thresh); }
+  function needAd() {
+    if (!(Z && Z.active && !Z.savedOnly && Z.mode === 'q')) return false;
+    const at = Z.at, n = at.qids.length, answered = at.qids.filter(i => at.ans[i] && !at.ans[i].skipped).length;
+    return answered >= Math.max(1, Math.ceil(n / 3));
+  }
   function exitQuiz() {
     Engine.cancel();
     const ad = needAd() ? Z.id : null; if (Z) Z.active = false;
@@ -91,13 +98,15 @@
     const marked = LECTURES.map(([id]) => [id, Object.keys(P.marks).filter(k => k.startsWith(id + ':')).length]).filter(x => x[1] && window.LECS[x[0]]);
     const page = el(`<div class="home">
       <div class="top"><div class="logo">M</div><div class="title">CS LG</div><div class="spacer"></div><span class="chip star" title="Total of your best scores">★ ${totalBest}</span>${themeBtn()}</div>
-      <div class="hero"><h1>Practice the way you will use it</h1><p>Answer a question, then watch the real program do it, right or wrong. Eight lectures, one path.</p><div class="statrow" id="stats"></div><button class="key instbtn" id="inst" ${standalone ? 'hidden' : ''}>⬇ Install as an app</button><p class="disc-note">A product of M Brand, made by Mazin Al Khayat, developer of M Notes. We are not responsible for any error or mistake on this website.</p></div>
+      <div class="hero"><h1>Practice the way you will use it</h1><p>Answer a question, then watch the real program do it, right or wrong. Eight lectures, one path.</p><div class="statrow" id="stats"></div><button class="key instbtn" id="inst" ${standalone ? 'hidden' : ''}>⬇ Install as an app</button><button class="key namebtn" id="namebtn"></button><p class="disc-note">A product of M Brand, made by Mazin Al Khayat, developer of M Notes. We are not responsible for any error or mistake on this website.</p></div>
       ${dash(nodes, nextId)}
       <div class="path">${nodes.map(n => `<div class="node ${n.ready ? '' : 'lock'}"><button class="disc" style="--c:${n.c};--cd:${n.cd}" data-l="${n.id}" ${n.ready ? '' : 'disabled'} aria-label="Lecture ${n.id} ${n.name}">${n.ready ? n.gl : '🔒'}${n.ready && n.id === nextId ? '<span class="start">START</span>' : ''}${n.pct ? `<svg class="pring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff55" stroke-width="5"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${n.pct * 2.89} 289" transform="rotate(-90 50 50)"/></svg>` : ''}</button><div class="nm">Lecture ${n.id}: ${n.name}</div><div class="sb">${n.sub}</div></div>`).join('')}</div>
       <div class="homefoot">${marked.map(([id, c]) => `<a class="key sq" href="#/saved/${id}">★ Saved from lecture ${id} (${c})</a>`).join('')}
         <div>Free practice. Make your own lecture notes with M Notes.</div><p class="legal">This website is a product of M Brand. It was made possible by Mazin Al Khayat, the developer of M Notes.<br>We try to keep everything correct, but we are not responsible for any error or mistake on this website.</p><button class="devlink" id="devopen">Developer</button><a class="key blue" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a></div></div>`);
     root.appendChild(page);
-    $('#inst', page).onclick = UI.install; Stats.show($('#stats', page)); $('#devopen', page).onclick = Dev.open; Dev.askName();
+    $('#inst', page).onclick = UI.install; Stats.show($('#stats', page)); $('#devopen', page).onclick = Dev.open;
+    const nb = $('#namebtn', page), setNb = () => { nb.textContent = P.name ? '👤 ' + P.name + ' · change' : '👤 Add your name'; };
+    setNb(); nb.onclick = () => Dev.askName(true, setNb); Dev.askName();
     UI.animRing(page); const gb = $('[data-go]', page); if (gb) gb.onclick = () => { location.hash = '#/lec/' + gb.dataset.go; };
     page.querySelectorAll('.disc:not([disabled])').forEach(b => b.onclick = () => { location.hash = '#/lec/' + b.dataset.l; });
     $('.themebtn', page).onclick = toggleTheme;
@@ -294,7 +303,7 @@
     const reveal = () => { Z.solved = 0; if (window.SFX) SFX.done(); showResults(); };
     if (!at.retry) { const pr = P.lec[Z.id] = P.lec[Z.id] || {}; pr.best = Math.max(pr.best || 0, score); pr.total = total; pr.last = score; pr.attempt = at; save(); }
     // finished the lecture: ad first, then a smooth fade into the score of that lecture
-    if (at.retry) reveal(); else showAd(Z.id, reveal);
+    showAd(Z.id, reveal);
   }
 
   function listItem(q, a, why) {
@@ -353,13 +362,18 @@
     window.addEventListener('pagehide', () => send(true));
     const LIVE = 75000;
     async function online() { try { const now = Date.now(); return (await list('3m')).filter(d => !d.o && now - d.t < LIVE).length; } catch (e) { return null; } }
-    function askName() {
-      if (P.nameAsked || document.querySelector('.devbox')) return;
-      const b = el(`<div class="devbox"><div class="card"><h3>What is your name?</h3><p>Optional. Only the site owner can see it.</p><input id="dn" maxlength="24" placeholder="Your name" autocomplete="off"><div class="row"><button class="key go" id="dok">Save</button><button class="key" id="dskip">Skip</button></div></div></div>`);
+    function askName(force, done) {
+      if ((!force && P.nameAsked) || document.querySelector('.devbox')) return;
+      const has = !!P.name;
+      const b = el(`<div class="devbox"><div class="card"><h3>${force ? (has ? 'Change your name' : 'Add your name') : 'What is your name?'}</h3><p>Optional. Only the site owner can see it.</p><input id="dn" maxlength="24" placeholder="Your name" autocomplete="off"><div class="row"><button class="key go" id="dok">Save</button><button class="key" id="dskip">${force ? 'Cancel' : 'Skip'}</button></div>${force && has ? '<button class="key" id="dclr" style="margin-top:10px;width:100%">Remove my name</button>' : ''}</div></div>`);
       document.body.appendChild(b);
-      const close = () => { P.nameAsked = 1; save(); b.remove(); };
-      $('#dok', b).onclick = () => { const n = clean($('#dn', b).value); if (n) { P.name = n; ping(); } close(); };
+      const inp = $('#dn', b); if (force && has) inp.value = P.name;
+      const close = () => { P.nameAsked = 1; save(); b.remove(); if (done) done(); };
+      $('#dok', b).onclick = () => { const n = clean(inp.value); if (n) { P.name = n; } else if (force) { delete P.name; } ping(); close(); };
       $('#dskip', b).onclick = close;
+      const cl = $('#dclr', b); if (cl) cl.onclick = () => { delete P.name; ping(); close(); };
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') $('#dok', b).click(); });
+      if (force) setTimeout(() => inp.focus(), 50);
     }
     async function list(since) {
       const r = await fetch(`${T}/json?poll=1&since=${since || '12h'}`); const txt = await r.text(); const m = new Map();

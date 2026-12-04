@@ -38,7 +38,7 @@
     n28: CPOPEN + ' > $click cp_app',
     n29: '$right desk > $click ctx_personalize > $click bg_1 > $click bg_2',
     n30: CPOPEN + ' > $click cp_user > $click cplink_acc > $click acc_type > $click acc_opt_admin',
-    n31: SET + ' > $click sn_network > $click net_fix',
+    n31: '$point desk > $point taskbar',
     n32: '$click startbtn > $click power > $click restart',
     n33: '$point icons > $click startbtn > $click startbtn > $point taskbar > $click app_exp > $click win_close > ' + CPOPEN,
     n34: '$point desk > $dbl dicon_anatomy',
@@ -49,7 +49,7 @@
     n39: '$click app_exp > $right it_lecture1 > $click ctx_delete > $click win_min > $dbl recycle',
     n40: '$click startbtn > $point ssearch > $point pinned > $point recent > $click allapps',
     n41: '$point taskbar',
-    n42: '$click tsearch > $type Word',
+    n42: '$point clock > $click tsearch > $type Word',
     n43: '$click app_exp > $point navpane',
     n44: '$click app_exp > $right content > $hover ctx_new > $click ctx_folder',
     n45: '$click app_exp > $right content > $hover ctx_new',
@@ -71,7 +71,7 @@
     n61: '$click startbtn > $click power > $click restart',
     n62: SET + ' > $click sn_privacy > $click sec_quick',
     n63: '$click app_edge > $click edge_menu > $click edge_clear > $click dlg_cookies > $click dlg_cache > $click dlg_delete',
-    n64: SET + ' > $click sn_update > $click upd_check',
+    n64: '$point desk > $point taskbar',
     n65: '$click app_exp > $click win_close > ' + CPOPEN,
     n66: '$click app_edge > $click edge_addr > $type support.microsoft.com > $key Enter',
     n67: '$click startbtn > $click power > $click restart',
@@ -101,13 +101,19 @@
     [/rename|drag|move|folder|file explorer|files|subfolder|manage/i, '$click app_exp'],
     [/taskbar|bottom bar|bottom of the screen|running app/i, '$point taskbar'],
     [/word|excel|slide|email|outlook|office|ribbon|cell|chart|pivot|macro|header|footer|clipboard|powerpoint/i, '$click startbtn > $click allapps'],
+    [/\bbottom\b/i, '$point taskbar'],
     [/desktop|icon/i, '$point desk > $point icons']
   ];
+  const OV = {'n15:Only Microsoft apps': '$click startbtn > $click allapps'};
   const norm = (d) => Array.isArray(d) ? d.slice() : String(d).split(/\s>\s/).map(x => x.trim()).filter(Boolean);
   L.questions.forEach(q => q.opts.forEach(o => {
     let steps;
     if (o.ok) steps = E[q.id] || (RES.find(r => r[0].test(o.t)) || [0, '$point desk'])[1];
-    else { const r = RES.find(r => r[0].test(o.t)); steps = r ? r[1] : '$point desk'; }
+    else {
+      const rs = String(o.res || '').replace(/^Not this\.?\s*/i, '');
+      const r = (OV[q.id + ':' + o.t]) ? [0, OV[q.id + ':' + o.t]] : (RES.find(r => r[0].test(rs)) || RES.find(r => r[0].test(o.t)));
+      steps = r ? r[1] : '$point desk';
+    }
     const cap = o.ok ? o.res : 'Not this. ' + o.res;
     o.demo = R.concat(['=' + cap.replace(/\s>\s/g, ', ')], norm(steps));
   }));

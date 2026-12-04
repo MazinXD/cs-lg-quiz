@@ -236,3 +236,11 @@ body{background:radial-gradient(1200px 600px at 50% -10%,color-mix(in srgb,var(-
 
 .cursor{transition-property:left,top,transform}
 .cursor.down{transform:scale(.8)}
+
+/* quiz page never scrolls; hidden demo panel can't be reached */
+html.inquiz,html.inquiz body{overflow:hidden;height:100%;overscroll-behavior:none}
+html.inquiz .quiz{position:fixed;inset:0;overflow:hidden}
+@media (max-width:860px) and (orientation:portrait){
+  .demo:not(.show){visibility:hidden;pointer-events:none;transition:transform .45s cubic-bezier(.3,.7,.2,1),visibility 0s .45s}
+  .demo.show{visibility:visible}
+}
