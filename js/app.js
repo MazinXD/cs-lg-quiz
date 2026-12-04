@@ -345,10 +345,14 @@
     const T = 'https://ntfy.sh/cslg-hmu-quiz-presence-9k2x7q', HASH = ['e4fd1a3cf18da68e15b2c9ad83444b762eb798817b554fa151ff0a2486aa29bf', '29f57ce2df4eddd0bdffb524117a97494560016ca6a4735abddfdd98cf8e790e'];
     const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
     const clean = (n) => String(n || '').replace(/[<>"&]/g, '').trim().slice(0, 24);
-    function ping() {
-      if (!P.name) return; if (!P.uid) { P.uid = Math.random().toString(36).slice(2, 10); save(); }
-      try { fetch(T, { method: 'POST', body: JSON.stringify({ i: P.uid, n: P.name, t: Date.now() }) }).catch(() => { }); } catch (e) { }
-    }
+    const uid = () => { if (!P.uid) { P.uid = Math.random().toString(36).slice(2, 10); save(); } return P.uid; };
+    // one heartbeat per browser while the page is open and visible; a "left" message when it closes or goes to the background
+    function send(off) { try { fetch(T, { method: 'POST', body: JSON.stringify({ i: uid(), n: P.name || '', t: Date.now(), o: off ? 1 : 0 }), keepalive: !!off, mode: off ? 'no-cors' : 'cors' }).catch(() => { }); } catch (e) { } }
+    function ping() { if (!document.hidden) send(false); }
+    document.addEventListener('visibilitychange', () => send(document.hidden));
+    window.addEventListener('pagehide', () => send(true));
+    const LIVE = 75000;
+    async function online() { try { const now = Date.now(); return (await list('3m')).filter(d => !d.o && now - d.t < LIVE).length; } catch (e) { return null; } }
     function askName() {
       if (P.nameAsked || document.querySelector('.devbox')) return;
       const b = el(`<div class="devbox"><div class="card"><h3>What is your name?</h3><p>Optional. Only the site owner can see it.</p><input id="dn" maxlength="24" placeholder="Your name" autocomplete="off"><div class="row"><button class="key go" id="dok">Save</button><button class="key" id="dskip">Skip</button></div></div></div>`);
@@ -357,8 +361,8 @@
       $('#dok', b).onclick = () => { const n = clean($('#dn', b).value); if (n) { P.name = n; ping(); } close(); };
       $('#dskip', b).onclick = close;
     }
-    async function list() {
-      const r = await fetch(`${T}/json?poll=1&since=12h`); const txt = await r.text(); const m = new Map();
+    async function list(since) {
+      const r = await fetch(`${T}/json?poll=1&since=${since || '12h'}`); const txt = await r.text(); const m = new Map();
       txt.split('\n').forEach(l => { try { const e = JSON.parse(l); if (e.event !== 'message') return; const d = JSON.parse(e.message); if (d && d.i && (!m.has(d.i) || m.get(d.i).t < d.t)) m.set(d.i, d); } catch (x) { } });
       return [...m.values()].sort((a, b) => b.t - a.t);
     }
@@ -367,9 +371,9 @@
       document.body.appendChild(b); let timer;
       const draw = async () => {
         let rows; try { rows = await list(); } catch (e) { $('#dlist', b).textContent = 'Could not load the list. Check your internet.'; return; }
-        const now = Date.now(), on = rows.filter(d => now - d.t < 150000);
-        $('#dlist', b).innerHTML = `<div class="dh">Online now: <b>${on.length}</b></div>` + (on.map(d => `<div class="dr on"><i></i>${esc(d.n)}</div>`).join('') || '<div class="dr">No named users online.</div>') +
-          `<div class="dh">Seen in the last 12 hours: <b>${rows.length}</b></div>` + rows.filter(d => now - d.t >= 150000).map(d => `<div class="dr">${esc(d.n)}<em>${Math.max(1, Math.round((now - d.t) / 60000))} min ago</em></div>`).join('');
+        const now = Date.now(), live = (d) => !d.o && now - d.t < LIVE, all = rows.filter(live), on = all.filter(d => d.n), anon = all.length - on.length;
+        $('#dlist', b).innerHTML = `<div class="dh">Online now: <b>${all.length}</b>${anon ? ` (${anon} without a name)` : ''}</div>` + (on.map(d => `<div class="dr on"><i></i>${esc(d.n)}</div>`).join('') || '<div class="dr">No named users online.</div>') +
+          `<div class="dh">Seen in the last 12 hours: <b>${rows.length}</b></div>` + rows.filter(d => d.n && !live(d)).map(d => `<div class="dr">${esc(d.n)}<em>${Math.max(1, Math.round((now - d.t) / 60000))} min ago</em></div>`).join('');
       };
       $('#drf', b).onclick = draw; $('#dcl', b).onclick = () => { clearInterval(timer); b.remove(); }; draw(); timer = setInterval(draw, 30000);
     }
@@ -379,7 +383,7 @@
       const go = async () => { const h = await sha($('#dpw', b).value.trim()); if (HASH.includes(h)) { b.remove(); panel(); } else { $('#dmsg', b).textContent = 'Wrong password.'; } };
       $('#dgo', b).onclick = go; $('#dpw', b).onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#dx', b).onclick = () => b.remove();
     }
-    return { open, askName, ping };
+    return { open, askName, ping, online };
   })();
 
   /* ---------- anonymous visitor counter (no names) ---------- */
@@ -392,13 +396,12 @@
       if (!nodeEl || !nodeEl.isConnected) return;
       let total = P.seen ? await j(`${B}/get/${NS}/visitors`) : await j(`${B}/hit/${NS}/visitors`);
       if (!P.seen && total != null) { P.seen = 1; save(); }
-      const m = min(); const [a, b] = await Promise.all([j(`${B}/get/${NS}/m${m}`), j(`${B}/get/${NS}/m${m - 1}`)]);
-      const on = Math.max(a || 0, b || 0, 1);
+      const on = Math.max((await Dev.online()) || 0, 1);
       if (total == null) { nodeEl.innerHTML = ''; return; }
       nodeEl.innerHTML = `<span>👥 <b>${total.toLocaleString()}</b> students visited</span><span><i class="live"></i> <b>${on}</b> online now</span>`;
     }
-    function beat() { if (!document.hidden) { j(`${B}/hit/${NS}/m${min()}`); Dev.ping(); } }
-    return { show(n) { nodeEl = n; refresh(); clearInterval(timer); timer = setInterval(() => { beat(); refresh(); }, 60000); beat(); } };
+    function beat() { Dev.ping(); }
+    return { show(n) { nodeEl = n; refresh(); clearInterval(timer); timer = setInterval(() => { beat(); refresh(); }, 30000); beat(); } };
   })();
 
   /* ---------- ads ---------- */
