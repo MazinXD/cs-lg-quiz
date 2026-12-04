@@ -95,9 +95,9 @@
       ${dash(nodes, nextId)}
       <div class="path">${nodes.map(n => `<div class="node ${n.ready ? '' : 'lock'}"><button class="disc" style="--c:${n.c};--cd:${n.cd}" data-l="${n.id}" ${n.ready ? '' : 'disabled'} aria-label="Lecture ${n.id} ${n.name}">${n.ready ? n.gl : '🔒'}${n.ready && n.id === nextId ? '<span class="start">START</span>' : ''}${n.pct ? `<svg class="pring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff55" stroke-width="5"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${n.pct * 2.89} 289" transform="rotate(-90 50 50)"/></svg>` : ''}</button><div class="nm">Lecture ${n.id}: ${n.name}</div><div class="sb">${n.sub}</div></div>`).join('')}</div>
       <div class="homefoot">${marked.map(([id, c]) => `<a class="key sq" href="#/saved/${id}">★ Saved from lecture ${id} (${c})</a>`).join('')}
-        <div>Free practice. Make your own lecture notes with M Notes.</div><p class="legal">This website is a product of M Brand. It was made possible by Mazin Al Khayat, the developer of M Notes.<br>We try to keep everything correct, but we are not responsible for any error or mistake on this website.</p><a class="key blue" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a></div></div>`);
+        <div>Free practice. Make your own lecture notes with M Notes.</div><p class="legal">This website is a product of M Brand. It was made possible by Mazin Al Khayat, the developer of M Notes.<br>We try to keep everything correct, but we are not responsible for any error or mistake on this website.</p><button class="devlink" id="devopen">Developer</button><a class="key blue" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a></div></div>`);
     root.appendChild(page);
-    $('#inst', page).onclick = UI.install; Stats.show($('#stats', page));
+    $('#inst', page).onclick = UI.install; Stats.show($('#stats', page)); $('#devopen', page).onclick = Dev.open; Dev.askName();
     UI.animRing(page); const gb = $('[data-go]', page); if (gb) gb.onclick = () => { location.hash = '#/lec/' + gb.dataset.go; };
     page.querySelectorAll('.disc:not([disabled])').forEach(b => b.onclick = () => { location.hash = '#/lec/' + b.dataset.l; });
     $('.themebtn', page).onclick = toggleTheme;
@@ -339,6 +339,49 @@
     setRes('', '');
   }
 
+
+  /* ---------- names (optional) + hidden developer panel ---------- */
+  const Dev = (function () {
+    const T = 'https://ntfy.sh/cslg-hmu-quiz-presence-9k2x7q', HASH = ['e4fd1a3cf18da68e15b2c9ad83444b762eb798817b554fa151ff0a2486aa29bf', '29f57ce2df4eddd0bdffb524117a97494560016ca6a4735abddfdd98cf8e790e'];
+    const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const clean = (n) => String(n || '').replace(/[<>"&]/g, '').trim().slice(0, 24);
+    function ping() {
+      if (!P.name) return; if (!P.uid) { P.uid = Math.random().toString(36).slice(2, 10); save(); }
+      try { fetch(T, { method: 'POST', body: JSON.stringify({ i: P.uid, n: P.name, t: Date.now() }) }).catch(() => { }); } catch (e) { }
+    }
+    function askName() {
+      if (P.nameAsked || document.querySelector('.devbox')) return;
+      const b = el(`<div class="devbox"><div class="card"><h3>What is your name?</h3><p>Optional. Only the site owner can see it.</p><input id="dn" maxlength="24" placeholder="Your name" autocomplete="off"><div class="row"><button class="key go" id="dok">Save</button><button class="key" id="dskip">Skip</button></div></div></div>`);
+      document.body.appendChild(b);
+      const close = () => { P.nameAsked = 1; save(); b.remove(); };
+      $('#dok', b).onclick = () => { const n = clean($('#dn', b).value); if (n) { P.name = n; ping(); } close(); };
+      $('#dskip', b).onclick = close;
+    }
+    async function list() {
+      const r = await fetch(`${T}/json?poll=1&since=12h`); const txt = await r.text(); const m = new Map();
+      txt.split('\n').forEach(l => { try { const e = JSON.parse(l); if (e.event !== 'message') return; const d = JSON.parse(e.message); if (d && d.i && (!m.has(d.i) || m.get(d.i).t < d.t)) m.set(d.i, d); } catch (x) { } });
+      return [...m.values()].sort((a, b) => b.t - a.t);
+    }
+    async function panel() {
+      const b = el(`<div class="devbox"><div class="card wide"><h3>Developer panel</h3><div id="dlist" class="dlist">Loading…</div><div class="row"><button class="key" id="drf">Refresh</button><button class="key" id="dcl">Close</button></div></div></div>`);
+      document.body.appendChild(b); let timer;
+      const draw = async () => {
+        let rows; try { rows = await list(); } catch (e) { $('#dlist', b).textContent = 'Could not load the list. Check your internet.'; return; }
+        const now = Date.now(), on = rows.filter(d => now - d.t < 150000);
+        $('#dlist', b).innerHTML = `<div class="dh">Online now: <b>${on.length}</b></div>` + (on.map(d => `<div class="dr on"><i></i>${esc(d.n)}</div>`).join('') || '<div class="dr">No named users online.</div>') +
+          `<div class="dh">Seen in the last 12 hours: <b>${rows.length}</b></div>` + rows.filter(d => now - d.t >= 150000).map(d => `<div class="dr">${esc(d.n)}<em>${Math.max(1, Math.round((now - d.t) / 60000))} min ago</em></div>`).join('');
+      };
+      $('#drf', b).onclick = draw; $('#dcl', b).onclick = () => { clearInterval(timer); b.remove(); }; draw(); timer = setInterval(draw, 30000);
+    }
+    function open() {
+      const b = el(`<div class="devbox"><div class="card"><h3>Developer</h3><input id="dpw" type="password" placeholder="Password" autocomplete="off"><div id="dmsg" class="dmsg"></div><div class="row"><button class="key go" id="dgo">Open</button><button class="key" id="dx">Cancel</button></div></div></div>`);
+      document.body.appendChild(b);
+      const go = async () => { const h = await sha($('#dpw', b).value.trim()); if (HASH.includes(h)) { b.remove(); panel(); } else { $('#dmsg', b).textContent = 'Wrong password.'; } };
+      $('#dgo', b).onclick = go; $('#dpw', b).onkeydown = (e) => { if (e.key === 'Enter') go(); }; $('#dx', b).onclick = () => b.remove();
+    }
+    return { open, askName, ping };
+  })();
+
   /* ---------- anonymous visitor counter (no names) ---------- */
   const Stats = (function () {
     const B = 'https://abacus.jasoncameron.dev', NS = 'cslg-hmu-quiz';
@@ -354,7 +397,7 @@
       if (total == null) { nodeEl.innerHTML = ''; return; }
       nodeEl.innerHTML = `<span>👥 <b>${total.toLocaleString()}</b> students visited</span><span><i class="live"></i> <b>${on}</b> online now</span>`;
     }
-    function beat() { if (!document.hidden) j(`${B}/hit/${NS}/m${min()}`); }
+    function beat() { if (!document.hidden) { j(`${B}/hit/${NS}/m${min()}`); Dev.ping(); } }
     return { show(n) { nodeEl = n; refresh(); clearInterval(timer); timer = setInterval(() => { beat(); refresh(); }, 60000); beat(); } };
   })();
 
