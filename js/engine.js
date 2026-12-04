@@ -30,6 +30,13 @@
     // show a frame; returns design-space rect of the picture inside the stage
     async show(name, instant) {
       const key = window.FRAMES[name] || name;
+      if (key === 'sim') {
+        if (this.frame === 'sim' && !instant) return;
+        this.imgs.forEach(i => { i.style.opacity = 0; i.classList.remove('on'); });
+        if (instant || !WinSim.has()) WinSim.mount(this.stage); else WinSim.show();
+        this.frame = 'sim'; this.rectF = { x: 0, y: 0, w: DW, h: DH }; return;
+      }
+      if (window.WinSim) WinSim.hide();
       if (this.frame === key) return;
       const url = this.src(name);
       const nat = await new Promise(res => { if (IMG[url]) return res(IMG[url]); const i = new Image(); i.onload = () => { IMG[url] = [i.naturalWidth, i.naturalHeight]; res(IMG[url]); }; i.onerror = () => res([DW, DH]); i.src = url; });
@@ -71,12 +78,14 @@
     layout(instant) {
       const W = this.wrap.clientWidth, H = this.wrap.clientHeight; if (!W || !H) return;
       this.W = W; this.H = H;
-      const z = this.playing && !this.fxFull ? (this.isPortrait() ? 1.9 : 1.55) : 1;
+      const z = this.playing && !this.fxFull ? (this.frame === 'sim' ? (this.isPortrait() ? 1.45 : 1.4) : (this.isPortrait() ? 1.9 : 1.55)) : 1;
       this.zoom = z; this.s = z === 1 ? Math.min(W / DW, H / DH) : (W * z) / DW;
       this.follow(this.cx, this.cy, instant);
     },
     follow(cx, cy, instant) {
-      if (!this.s) return; const s = this.s, W = this.W, H = this.H; let tx, ty;
+      if (!this.s) return;
+      if (this.frame === 'sim') { cx = cx * 0.35 + DW * 0.5 * 0.65; cy = cy * 0.55 + DH * 0.5 * 0.45; } // keep menus and windows in view
+      const s = this.s, W = this.W, H = this.H; let tx, ty;
       if (this.zoom === 1) { tx = (W - DW * s) / 2; ty = (H - DH * s) / 2; }
       else {
         tx = Math.min(0, Math.max(W - DW * s, W / 2 - cx * s));
@@ -103,7 +112,7 @@
     },
     setFirst(name) { this.first = name; },
     async check(t) { if (t !== this.token) throw new Error('cancel'); },
-    ripple(x, y) { const d = document.createElement('div'); d.className = 'ripple'; d.style.left = x + 'px'; d.style.top = y + 'px'; this.cam.appendChild(d); setTimeout(() => d.remove(), 700); },
+    ripple(x, y) { if (window.SFX && SFX.mouse) SFX.mouse(); const d = document.createElement('div'); d.className = 'ripple'; d.style.left = x + 'px'; d.style.top = y + 'px'; this.cam.appendChild(d); setTimeout(() => d.remove(), 700); },
     say(t) { if (!this.caption) return; this.caption.textContent = t || ''; this.caption.classList.toggle('on', !!t); },
     hl(box, pad) { const r = this.rectF; const d = document.createElement('div'); d.className = 'hl';
       const p = pad == null ? 0.004 : pad;
@@ -135,6 +144,27 @@
       const h = this.hl(box); await this.moveTo(box, t, o.fast); await sleep(o.ms || 1100); h.remove();
     },
 
+    // Windows replica commands: $click key | $dbl key | $right key | $hover key | $point key | $drag a b | $type text | $key Enter | $reset
+    async sim(cmd, t) {
+      const m = cmd.match(/^(\w+)\s*(.*)$/), v = m[1], rest = m[2].trim();
+      if (v === 'reset') { WinSim.reset(); this.setCursor(DW * 0.62, DH * 0.5, true); return; }
+      if (v === 'key') { WinSim.act('key', rest); await sleep(450); return; }
+      if (v === 'wait') { await sleep(+rest || 800); return; }
+      if (v === 'type') { for (let i = 1; i <= rest.length; i++) { WinSim.setText(rest.slice(0, i)); await sleep(95); await this.check(t); } await sleep(350); return; }
+      if (v === 'drag') {
+        const [a, b] = rest.split(/\s+/), A = WinSim.box(a), B = WinSim.box(b), h = this.hl(A);
+        await this.moveTo(A, t); this.cursor.classList.add('down'); await sleep(260);
+        const [bx, by] = this.P(B.x + B.w / 2, B.y + B.h / 2); this.follow(bx, by); this.setCursor(bx - 3, by - 2); await sleep(1100); await this.check(t);
+        this.cursor.classList.remove('down'); h.remove(); WinSim.act('drag', a, b); await sleep(700); return;
+      }
+      const box = WinSim.box(rest), h = this.hl(box); await this.moveTo(box, t);
+      if (v === 'point') { await sleep(1100); h.remove(); return; }
+      await sleep(250); this.cursor.classList.add('down'); this.ripple(this.cx + 3, this.cy + 2); await sleep(120); this.cursor.classList.remove('down');
+      if (v === 'dbl') { await sleep(140); this.ripple(this.cx + 3, this.cy + 2); }
+      h.remove();
+      WinSim.act(v === 'dbl' ? 'dbl' : v === 'right' ? 'right' : v === 'hover' ? 'hover' : 'click', rest);
+      await sleep(v === 'right' || v === 'hover' ? 700 : 650); await this.check(t);
+    },
     // one step: string DSL or object
     async step(s, t) {
       if (typeof s === 'string') {
@@ -151,6 +181,7 @@
           finally { if (dock) { this.fxFull = false; if (this.playing) this.layout(false); } }
           return;
         }
+        if (s[0] === '$') return this.sim(s.slice(1).trim(), t);
         if (s[0] === '~') { const lb = s.slice(1).trim(); return this.point(lb[0] === '[' ? JSON.parse(lb) : lb, t); }
         if (s[0] === '>') { return this.step(s.slice(1), t); }
         if (s[0] === '@' || /^(word|excel|ppt)\.\w+$/.test(s)) {
@@ -180,6 +211,7 @@
       if (typeof steps === 'string') steps = steps.split(/\s>\s/).map(x => x.trim()).filter(Boolean);
       for (let s of steps) {
         if (typeof s !== 'string') continue; s = s.trim(); if (!s || s[0] === '=') continue;
+        if (s[0] === '$') { const er = WinSim.check(s.slice(1)); if (er) errs.push('sim ' + er + ' in ' + s); continue; }
         if (s[0] === '!') { if (!(window.FX && FX.has(s.slice(1).trim()))) errs.push('no fx ' + s); continue; }
         if (s[0] === '>') s = s.slice(1).trim();
         if (s[0] === '@' || /^(word|excel|ppt)\.\w+$/.test(s)) { const n = s[0] === '@' ? s.slice(1) : s; if (!window.FRAMES[n]) errs.push('no frame ' + n); else fr = n; continue; }

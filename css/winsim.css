@@ -1,0 +1,118 @@
+/* Windows 11 replica – design space 1456x819 */
+.wsim{position:absolute;left:0;top:0;width:1456px;height:819px;overflow:hidden;font-family:"Segoe UI",Inter,system-ui,sans-serif;color:#fff;font-size:15px;display:none;user-select:none;background:#000}
+.wsim *{box-sizing:border-box}
+.wsim svg{display:block}
+.wsim .wall{position:absolute;inset:0}
+.wsim .dicons{position:absolute;left:14px;top:12px;width:96px}
+.wsim .di{display:flex;flex-direction:column;align-items:center;width:90px;padding:6px 2px 4px;margin-bottom:8px;border-radius:6px;border:1px solid transparent;text-align:center;font-size:13px;text-shadow:0 1px 3px #000a}
+.wsim .di svg{width:46px;height:46px;margin-bottom:3px}
+.wsim .di.sel{background:#ffffff30;border-color:#ffffff55}
+.wsim .tb{position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(31,34,40,.94);backdrop-filter:blur(20px);border-top:1px solid #ffffff18;z-index:50}
+.wsim .tbc{position:absolute;left:50%;top:0;height:44px;transform:translateX(-50%);display:flex;align-items:center;gap:4px}
+.wsim .tbi{width:42px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:6px;position:relative}
+.wsim .tbi svg{width:24px;height:24px}
+.wsim .tbi.act,.wsim .tbi.run{background:#ffffff1a}
+.wsim .tbi.run::after{content:"";position:absolute;bottom:2px;left:50%;width:14px;height:3px;border-radius:2px;background:#4cc2ff;transform:translateX(-50%)}
+.wsim .tbi.sm{width:auto;padding:0 8px;gap:12px}.wsim .tbi.sm svg{width:17px;height:17px}
+.wsim .tapps{display:flex;gap:4px}
+.wsim .tbs{width:210px;height:34px;border-radius:17px;background:#ffffff14;border:1px solid #ffffff22;display:flex;align-items:center;gap:8px;padding:0 12px;color:#d6d9de;font-size:13px}
+.wsim .tbs svg{width:16px;height:16px}
+.wsim .tbw{position:absolute;left:8px;top:3px;height:38px;padding:0 10px;display:flex;flex-direction:column;justify-content:center;font-size:12px;line-height:1.1;border-radius:6px}
+.wsim .tbw b{font-size:13px;font-weight:600}.wsim .tbw span{color:#cfd3d9}
+.wsim .tbt{position:absolute;right:6px;top:0;height:44px;display:flex;align-items:center;gap:2px}
+.wsim .chev{padding:0 8px;font-size:14px;transform:scaleX(1.4)}
+.wsim .clk{padding:2px 10px;text-align:right;font-size:12px;line-height:1.25;border-radius:6px}.wsim .clk b{display:block;font-weight:500}.wsim .clk span{color:#e7e9ec}
+/* start menu */
+.wsim .sm{position:absolute;left:408px;top:82px;width:640px;height:680px;background:rgba(36,40,47,.95);backdrop-filter:blur(30px);border:1px solid #ffffff22;border-radius:12px;z-index:60;padding:26px 30px 0;box-shadow:0 18px 50px #000a}
+.wsim .ssb{height:40px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff1f;border-bottom:2px solid #4cc2ff;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:14px;color:#cfd3d9;margin-bottom:16px}
+.wsim .ssb svg{width:17px;height:17px}.wsim .ssb .tx{color:#fff}
+.wsim .caret{display:inline-block;width:1.5px;height:1.05em;background:currentColor;vertical-align:-2px;margin-left:1px;animation:wcar .9s steps(1) infinite}@keyframes wcar{50%{opacity:0}}
+.wsim .sh{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px;margin:6px 4px 10px}
+.wsim .lnk{background:#ffffff14;border:1px solid #ffffff1c;border-radius:6px;font-weight:400;font-size:12.5px;padding:4px 12px}
+.wsim .pgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px 0;margin-bottom:12px}
+.wsim .pa{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;font-size:12px;text-align:center;border-radius:6px;height:88px}
+.wsim .pa svg{width:34px;height:34px}
+.wsim .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin-bottom:6px}
+.wsim .rr{display:flex;align-items:center;gap:12px;padding:8px 8px;border-radius:6px;font-size:13px}.wsim .rr svg{width:32px;height:32px}.wsim .rr b{display:block;font-weight:500}.wsim .rr em{font-style:normal;font-size:11.5px;color:#aeb4bd}
+.wsim .alist .ar{display:flex;align-items:center;gap:14px;padding:9px 10px;border-radius:6px;font-size:14px}.wsim .ar svg,.wsim .ri svg{width:28px;height:28px}.wsim .ar b{font-weight:500}
+.wsim .rs{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:6px;font-size:14px}.wsim .rs.best{background:#ffffff16;border:1px solid #ffffff22}.wsim .rs em{display:block;font-style:normal;font-size:12px;color:#aeb4bd}.wsim .none{padding:16px;color:#aeb4bd}
+.wsim .sf{position:absolute;left:0;right:0;bottom:0;height:64px;background:#1e2228cc;border-top:1px solid #ffffff14;border-radius:0 0 12px 12px;display:flex;align-items:center;justify-content:space-between;padding:0 34px 0 40px}
+.wsim .usr{display:flex;align-items:center;gap:12px;font-size:14px}.wsim .usr svg{width:32px;height:32px}.wsim .usr b{font-weight:500}
+.wsim .pwb{width:44px;height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center}.wsim .pwb.act{background:#ffffff1a}.wsim .pwb svg{width:20px;height:20px}
+.wsim .pmenu{position:absolute;right:20px;bottom:70px;width:180px;background:#2b3038;border:1px solid #ffffff22;border-radius:8px;padding:5px;box-shadow:0 8px 24px #000a}
+.wsim .pm{padding:9px 14px;border-radius:5px;font-size:14px}
+/* windows */
+.wsim .win{position:absolute;background:#202225;border:1px solid #ffffff2a;border-radius:9px;box-shadow:0 14px 40px #0009;overflow:hidden;z-index:20;display:flex;flex-direction:column}
+.wsim .win.top{z-index:30;box-shadow:0 20px 56px #000c}.wsim .win.max{border-radius:0}.wsim .win.mini{display:none}
+.wsim .wt{height:38px;background:#2b2e33;display:flex;align-items:center;justify-content:space-between;padding-left:12px;flex:none}
+.wsim .wti{display:flex;align-items:center;gap:9px;font-size:12.5px}.wsim .wti b{font-weight:400}.wsim .tinyic svg{width:17px;height:17px}
+.wsim .wbs{display:flex;height:100%}.wsim .wb{width:46px;display:flex;align-items:center;justify-content:center;font-size:13px;font-style:normal}.wsim .wb.x:hover{background:#c42b1c}
+.wsim .ex{display:flex;flex-direction:column;flex:1;min-height:0;background:#1f2125}
+.wsim .exb{display:flex;gap:12px;padding:8px 12px;background:#2b2e33}
+.wsim .addr{flex:1;height:32px;background:#1c1e22;border:1px solid #ffffff1c;border-radius:6px;display:flex;align-items:center;gap:14px;padding:0 12px;font-size:13px}.wsim .addr span{letter-spacing:6px;color:#bfc4cb;display:flex}.wsim .addr em{font-style:normal}.wsim .addr i{font-style:normal;color:#9aa0a8;padding:0 3px}
+.wsim .esr{width:240px;height:32px;background:#1c1e22;border:1px solid #ffffff1c;border-radius:6px;padding:0 12px;display:flex;align-items:center;font-size:13px;color:#9aa0a8}
+.wsim .cmd{display:flex;align-items:center;gap:4px;padding:6px 12px;background:#24272c;border-bottom:1px solid #ffffff12;font-size:13px}
+.wsim .cb{padding:6px 11px;border-radius:5px;white-space:nowrap}.wsim .cb.nw{font-weight:500}.wsim .sp{flex:1}
+.wsim .exm{display:flex;flex:1;min-height:0}
+.wsim .nav{width:200px;padding:8px;background:#24272c;border-right:1px solid #ffffff10}
+.wsim .ni{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:5px;font-size:13px}.wsim .ni svg{width:20px;height:20px}.wsim .ni.act{background:#ffffff14}
+.wsim .ct{flex:1;padding:14px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px 6px}
+.wsim .ti{width:112px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:6px;border:1px solid transparent;font-size:12.5px;text-align:center;word-break:break-word}
+.wsim .ti svg{width:56px;height:56px}.wsim .ti.sel{background:#4cc2ff26;border-color:#4cc2ff66}
+.wsim .edit{background:#fff;color:#000;padding:1px 4px;outline:2px solid #4cc2ff;font-size:12.5px;max-width:106px}
+.wsim .empty{color:#9aa0a8;padding:40px;width:100%;text-align:center}
+.wsim .stt{padding:6px 14px;font-size:12px;color:#c3c7ce;background:#24272c;border-top:1px solid #ffffff10}
+/* control panel */
+.wsim .cpb{flex:1;background:#fff;color:#1f2933;padding:24px 34px;overflow:hidden}
+.wsim .cpb h2{margin:0 0 20px;font-size:21px;font-weight:400;color:#1e3a8a}
+.wsim .cpg{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}
+.wsim .cpc{display:flex;gap:14px;align-items:flex-start;padding:10px;border-radius:6px;border:1px solid transparent}
+.wsim .cpi svg{width:48px;height:48px}.wsim .cpc b{display:block;color:#0b4a8f;font-weight:500;font-size:16px;margin-bottom:3px}.wsim .cpc em{font-style:normal;font-size:12.5px;color:#46515c}
+.wsim .cpl .lk{color:#0b4a8f;font-size:16px;padding:9px 6px;border-radius:5px}.wsim .bk{display:inline-block;padding:0 4px}
+/* settings */
+.wsim .set{display:flex;flex:1;min-height:0;background:#1f2125}
+.wsim .sn{width:290px;padding:14px 10px;background:#25282d}
+.wsim .sus{display:flex;align-items:center;gap:12px;padding:6px 8px 16px;font-size:14px}.wsim .sus svg{width:46px;height:46px}.wsim .sus em{display:block;font-style:normal;font-size:12px;color:#aab0b8}
+.wsim .sni{padding:11px 14px;border-radius:6px;font-size:14px;margin-bottom:2px}.wsim .sni.act{background:#ffffff14;box-shadow:inset 3px 0 #4cc2ff}
+.wsim .sm2{flex:1;padding:22px 36px;overflow:hidden;position:relative}.wsim .sm2 h1{font-size:25px;font-weight:600;margin:0 0 20px}.wsim .sm2 h1 i{font-style:normal;color:#9aa0a8}
+.wsim .srow{display:flex;align-items:center;gap:14px;background:#2b2e33;border:1px solid #ffffff10;border-radius:6px;padding:15px 18px;margin-bottom:5px;font-size:14px}
+.wsim .srow b{font-weight:500;flex:none}.wsim .srow em{font-style:normal;color:#aab0b8;font-size:12.5px;margin-left:auto}
+.wsim .srow.big{padding:22px 20px}.wsim .srow.big b{font-size:19px;font-weight:600}.wsim .srow.big em{margin-left:20px}
+.wsim .sbtn{margin-left:auto;background:#4cc2ff;color:#00203a;font-weight:600;border-radius:5px;padding:8px 18px;font-size:13.5px}.wsim .sbtn.big{display:inline-block;margin-top:14px}
+.wsim .dd2{margin-left:auto;background:#3a3e44;border:1px solid #ffffff22;border-radius:5px;padding:7px 14px;font-size:13px}
+.wsim .ddl{background:#2f3339;border:1px solid #ffffff26;border-radius:7px;padding:5px;width:300px;margin:-2px 0 8px auto;box-shadow:0 8px 24px #000a}.wsim .ddl.r{width:200px;position:absolute;right:36px;margin:0}
+.wsim .ddi{padding:9px 12px;border-radius:5px;font-size:13.5px}.wsim .ddi.on{background:#ffffff14;box-shadow:inset 3px 0 #4cc2ff}
+.wsim .prev{height:190px;border-radius:10px;margin-bottom:16px;position:relative;border:1px solid #ffffff22;transition:background .8s}.wsim .prev i{position:absolute;left:30%;top:22%;width:42%;height:56%;background:#ffffff22;border:1px solid #ffffff55;border-radius:6px;backdrop-filter:blur(4px)}
+.wsim .sub{font-size:13px;color:#cfd3d9;margin-bottom:8px}
+.wsim .themes{display:flex;gap:12px;margin-bottom:18px}.wsim .th{width:130px;height:78px;border-radius:7px;border:2px solid #ffffff22}.wsim .th.on{border-color:#4cc2ff}
+.wsim .shield{display:flex;gap:18px;align-items:center;background:#2b2e33;border-radius:8px;padding:22px}.wsim .shield svg{width:54px;height:54px}.wsim .shield b{display:block;font-size:19px}.wsim .shield em{font-style:normal;color:#aab0b8;font-size:13px}
+.wsim .ri.sm svg{width:30px;height:30px}
+/* edge */
+.wsim .edg{flex:1;display:flex;flex-direction:column;background:#fff;color:#1f2933;position:relative}
+.wsim .etabs{height:36px;background:#dfe3e8;display:flex;align-items:flex-end;padding-left:10px}.wsim .etab{background:#fff;border-radius:8px 8px 0 0;padding:7px 18px;font-size:12.5px;width:200px}
+.wsim .ebar{display:flex;gap:10px;padding:7px 12px;background:#fff;border-bottom:1px solid #e1e4e8}.wsim .eaddr{flex:1;height:32px;border-radius:16px;background:#f1f3f5;padding:0 16px;display:flex;align-items:center;font-size:13.5px;color:#46515c}.wsim .eaddr.f{outline:2px solid #1b6fd1;color:#111}.wsim .em{width:34px;height:32px;display:flex;align-items:center;justify-content:center;font-size:18px;border-radius:6px;color:#333}
+.wsim .emenu{position:absolute;right:14px;top:78px;width:240px;background:#fff;border:1px solid #d6dbe0;border-radius:8px;box-shadow:0 8px 24px #0003;padding:5px;z-index:5;color:#1f2933}
+.wsim .epage{flex:1;overflow:hidden}.wsim .sup{padding:34px 60px}.wsim .sh1{font-size:26px;margin-bottom:16px;color:#444}.wsim .sbx{height:44px;border:1px solid #b7bec6;border-radius:4px;padding:11px 16px;color:#777;margin-bottom:18px;max-width:560px}.wsim .stl{display:flex;gap:26px;color:#0b5cad;margin-bottom:22px}.wsim .ntp{display:flex;align-items:center;justify-content:center;height:100%;background:linear-gradient(#e8f1fb,#fff)}.wsim .bing{width:520px;height:48px;border-radius:24px;border:1px solid #cfd6de;background:#fff;padding:13px 22px;color:#777}
+.wsim .wd{flex:1;background:#fff;color:#1f2933;padding:30px 40px}.wsim .wd h2{margin:0 0 18px;font-weight:600}.wsim .wtiles{display:flex;gap:16px;margin-bottom:20px}.wsim .wtile{width:130px;height:150px;border:1px solid #d1d6dc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:13px}.wsim .wtile i{font-style:normal;font-size:34px;color:#185abd}
+/* context menu */
+.wsim .ctx{position:absolute;z-index:80;min-width:220px;background:#2c3036;border:1px solid #ffffff26;border-radius:9px;padding:5px;box-shadow:0 10px 30px #000b;font-size:13.5px}
+.wsim .ctx hr{border:0;border-top:1px solid #ffffff1c;margin:4px 6px}
+.wsim .cr{padding:8px 12px;border-radius:5px;display:flex;align-items:center;gap:10px;justify-content:space-between}.wsim .cr.on{background:#ffffff1a}.wsim .cr i{font-style:normal;opacity:.7}.wsim .mi{width:20px;height:20px;margin-right:2px}
+.wsim .cr:has(.mi){justify-content:flex-start}
+.wsim .subm{z-index:81;min-width:190px}
+/* flyouts */
+.wsim .fly{position:absolute;z-index:55;background:rgba(36,40,47,.96);border:1px solid #ffffff22;border-radius:10px;box-shadow:0 12px 36px #000a;backdrop-filter:blur(26px)}
+.wsim .fly.cal{right:12px;bottom:54px;width:360px;padding:16px}.wsim .ct1{font-size:15px;margin-bottom:12px}.wsim .cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12.5px}.wsim .cgrid span{padding:8px 0;border-radius:50%;color:#d3d7dd}.wsim .cgrid .today{background:#4cc2ff;color:#00203a;font-weight:700}
+.wsim .fly.qs{right:12px;bottom:54px;width:360px;padding:16px}.wsim .qg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.wsim .qt{background:#3a3e44;border-radius:7px;padding:14px;font-size:13px}.wsim .qt.on{background:#4cc2ff;color:#00203a}.wsim .qt b{display:block}.wsim .qt em{font-style:normal;font-size:12px}.wsim .sl{display:flex;align-items:center;gap:12px;margin:10px 4px}.wsim .sl i{flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,#4cc2ff 60%,#555 60%)}
+.wsim .fly.wg{left:12px;bottom:54px;width:560px;height:620px;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}.wsim .wc{background:#2e3238;border-radius:10px;padding:16px;height:170px}.wsim .wc b{display:block;margin-bottom:8px}.wsim .wt1{font-size:34px;font-weight:600;display:block}.wsim .wc em{font-style:normal;font-size:12.5px;color:#b8bdc5}
+.wsim .toast{position:absolute;right:20px;bottom:60px;z-index:90;background:#2c3036;border:1px solid #ffffff26;border-left:4px solid #6ccb5f;border-radius:7px;padding:14px 20px;font-size:14px;box-shadow:0 8px 24px #000a}
+/* restart / shutdown screen */
+.wsim .scr{position:absolute;inset:0;z-index:100;background:#0a3a8f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;font-size:26px;animation:wfade .6s ease both}.wsim .scr.sleep{background:#000}.wsim .scr b{font-weight:400}
+.wsim .spin{width:44px;height:44px;border-radius:50%;border:4px solid #ffffff40;border-top-color:#fff;animation:wspin 1s linear infinite}
+@keyframes wspin{to{transform:rotate(360deg)}}@keyframes wfade{from{opacity:0}to{opacity:1}}
+
+.wsim .dim{position:absolute;inset:0;background:#0007;z-index:84}
+.wsim .dlgx{position:absolute;left:50%;top:50%;width:520px;transform:translate(-50%,-50%);z-index:85;background:#2c3036;border:1px solid #ffffff2a;border-radius:10px;padding:26px 28px;box-shadow:0 18px 50px #000c}
+.wsim .dlgx h3{margin:0 0 16px;font-size:20px;font-weight:600}.wsim .dd2.w{margin:0 0 14px;display:inline-block}
+.wsim .cbx{display:flex;align-items:center;gap:12px;padding:9px 4px;font-size:14px}.wsim .cbx i{width:20px;height:20px;border:1.5px solid #cfd3d9;border-radius:4px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;color:#00203a}.wsim .cbx i.on{background:#4cc2ff;border-color:#4cc2ff}
+.wsim .dbt{display:flex;gap:10px;margin-top:20px}.wsim .dbt .sbtn{margin-left:0}.wsim .sbtn.gr{background:#4a4f56;color:#fff}

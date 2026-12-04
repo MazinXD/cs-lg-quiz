@@ -69,6 +69,19 @@
     },
     duck(d) { ducked = d; level(); },
     ok() { return ctx && on && ctx.state === 'running'; },
+    // realistic mouse click: a sharp "tick" when pressed and a softer one on release
+    mouse() {
+      if (!S.ok()) return; const t = ctx.currentTime;
+      const hit = (at, vol, f) => {
+        const len = 0.035, b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+        const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+        src.buffer = b; hp.type = 'highpass'; hp.frequency.value = 900; bp.type = 'peaking'; bp.frequency.value = f; bp.gain.value = 9; bp.Q.value = 1.2;
+        g.gain.value = vol; src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(sfx); src.start(at);
+        tone(f * 0.45, at, 0.03, 'square', vol * 0.18, sfx);
+      };
+      hit(t, 0.55, 2600); hit(t + 0.07, 0.3, 2000);
+    },
     tap() { if (!S.ok()) return; const t = ctx.currentTime; tone(740, t, 0.07, 'sine', 0.10); },
     pick() { if (!S.ok()) return; const t = ctx.currentTime; tone(520, t, 0.09, 'triangle', 0.12); tone(780, t + 0.04, 0.09, 'sine', 0.08); },
     good() { if (!S.ok()) return; const t = ctx.currentTime; [N.C5, N.E5, N.G5].forEach((f, i) => tone(f, t + i * 0.09, 0.45, 'sine', 0.16)); },

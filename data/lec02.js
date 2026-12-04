@@ -200,5 +200,5 @@
       'Tips: restart your computer, check for updates, run antivirus scans, clear browser cache and cookies.', '@win_start > ' + POWER + ' > =Restart is the first thing to try.')
   ];
   q[30].opts[4] = { t: 'Network not working', ok: false, demo: ['=Internet connection issues are listed.'], res: 'Internet connection issues are listed in the lecture.' };
-  window.LECS['02'] = { id: '02', title: 'Windows', first: 'win_start', questions: q };
+  window.LECS['02'] = { id: '02', title: 'Windows', first: 'sim', questions: q };
 })();

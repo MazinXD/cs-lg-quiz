@@ -9,6 +9,7 @@
   ];
   const ADS = { '02': 'ads/m/ad-02-intro.mp4', '03': 'ads/m/ad-03-general.mp4' };
   const SKIP_AT = 0.35;
+  const LV = { 1: 'Easy', 2: 'Medium', 3: 'Hard', 4: 'Very hard' };
   const KEY = 'cslg.v1';
   const $ = (s, r = document) => r.querySelector(s);
   const el = (h) => { const d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; };
@@ -55,7 +56,19 @@
     let m;
     if ((m = /^saved\/(\d+)/.exec(h)) && window.LECS && window.LECS[m[1]]) startQuiz(m[1], true);
     else if ((m = /^lec\/(\d+)/.exec(h)) && window.LECS && window.LECS[m[1]]) startQuiz(m[1]);
-    else home();
+    else {
+      const ad = needAd() ? Z.id : null; if (Z) Z.active = false;
+      home();
+      if (ad) { Z.solved = 0; showAd(ad, () => { }); }
+    }
+  }
+  // The ad is owed when the student leaves after solving a third of the questions that were still unanswered
+  // when they came in (or since the last ad). Finishing the whole lecture always shows it (see finish()).
+  function needAd() { return !!(Z && Z.active && !Z.savedOnly && Z.mode === 'q' && Z.solved >= Z.thresh); }
+  function exitQuiz() {
+    Engine.cancel();
+    const ad = needAd() ? Z.id : null; if (Z) Z.active = false;
+    if (ad) { Z.solved = 0; showAd(ad, () => { location.hash = '#/'; }); } else location.hash = '#/';
   }
   window.addEventListener('hashchange', route);
 
@@ -82,7 +95,7 @@
       ${dash(nodes, nextId)}
       <div class="path">${nodes.map(n => `<div class="node ${n.ready ? '' : 'lock'}"><button class="disc" style="--c:${n.c};--cd:${n.cd}" data-l="${n.id}" ${n.ready ? '' : 'disabled'} aria-label="Lecture ${n.id} ${n.name}">${n.ready ? n.gl : '🔒'}${n.ready && n.id === nextId ? '<span class="start">START</span>' : ''}${n.pct ? `<svg class="pring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff55" stroke-width="5"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="${n.pct * 2.89} 289" transform="rotate(-90 50 50)"/></svg>` : ''}</button><div class="nm">Lecture ${n.id}: ${n.name}</div><div class="sb">${n.sub}</div></div>`).join('')}</div>
       <div class="homefoot">${marked.map(([id, c]) => `<a class="key sq" href="#/saved/${id}">★ Saved from lecture ${id} (${c})</a>`).join('')}
-        <div>Free practice by Mazen Al-Khayyat. Make your own lecture notes with M Notes.</div><a class="key blue" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a></div></div>`);
+        <div>Free practice. Make your own lecture notes with M Notes.</div><p class="legal">This website is a product of M Brand. It was made possible by Mazin Al Khayat, the developer of M Notes.<br>We try to keep everything correct, but we are not responsible for any error or mistake on this website.</p><a class="key blue" href="${TG}" target="_blank" rel="noopener">Join the M Notes channel</a></div></div>`);
     root.appendChild(page);
     $('#inst', page).onclick = UI.install; Stats.show($('#stats', page));
     UI.animRing(page); const gb = $('[data-go]', page); if (gb) gb.onclick = () => { location.hash = '#/lec/' + gb.dataset.go; };
@@ -92,10 +105,10 @@
 
   function dash(nodes, nextId) {
     const ready = nodes.filter(n => n.ready), done = ready.filter(n => n.done).length, started = ready.filter(n => P.lec[n.id] && (P.lec[n.id].best != null || (P.lec[n.id].attempt && P.lec[n.id].attempt.idx))).length;
-    const pct = ready.length ? Math.round(done / ready.length * 100) : 0, st = dayStreak();
+    const pct = ready.length ? Math.round(ready.reduce((t, n) => t + n.pct, 0) / ready.length) : 0, st = dayStreak();
     const cont = nodes.find(n => n.ready && P.lec[n.id] && P.lec[n.id].attempt && P.lec[n.id].attempt.idx && P.lec[n.id].attempt.idx < P.lec[n.id].attempt.qids.length) || nodes.find(n => n.id === nextId);
     const lab = cont ? (P.lec[cont.id] && P.lec[cont.id].attempt && P.lec[cont.id].attempt.idx ? 'Continue' : 'Start') + ' lecture ' + cont.id : '';
-    return `<div class="dash">${UI.ring(pct, pct + '%', 'mastered')}<div class="meta"><b>Your progress</b><div class="stats"><em>🔥 ${st} day${st === 1 ? '' : 's'} streak</em><em>${started}/${ready.length} started</em></div>${cont ? `<button class="key go" data-go="${cont.id}">${lab} ▶</button>` : '<span>All lectures complete. Great work!</span>'}</div></div>`;
+    return `<div class="dash">${UI.ring(pct, pct + '%', 'average score')}<div class="meta"><b>Your progress</b><div class="stats"><em>🔥 ${st} day${st === 1 ? '' : 's'} streak</em><em>${started}/${ready.length} started</em></div>${cont ? `<button class="key go" data-go="${cont.id}">${lab} ▶</button>` : '<span>All lectures complete. Great work!</span>'}</div></div>`;
   }
 
   /* ---------- quiz ---------- */
@@ -104,7 +117,7 @@
     const saved = P.lec[id] && P.lec[id].attempt;
     let at = saved && saved.qids && saved.qids.length === L.questions.length ? saved : null;
     if (!at) at = newAttempt(L);
-    Z = { L, id, at, busy: false, mode: 'q', savedOnly: !!savedOnly, solved: 0, adShown: false, thresh: thirdOf(at) }; markDay();
+    Z = { L, id, at, busy: false, mode: 'q', savedOnly: !!savedOnly, solved: 0, adShown: false, active: true, thresh: thirdOf(at) }; markDay();
     document.title = `Lecture ${id} – ${L.title}`;
     root.innerHTML = '';
     const q = el(`<div class="quiz">
@@ -125,7 +138,7 @@
         <button class="key" id="nSkip"><span class="tx" id="nSkipT">Skip</span><span>▶</span></button>
       </div></div></div>`);
     root.appendChild(q);
-    $('#bk').onclick = () => { Engine.cancel(); location.hash = '#/'; };
+    $('#bk').onclick = () => exitQuiz();
     $('#dclose').onclick = () => closeDemo();
     $('.themebtn', q).onclick = toggleTheme;
     $('#nPrev').onclick = prev; $('#nSkip').onclick = skipOrNext; $('#nReplay').onclick = replay; $('#nMark').onclick = toggleMark;
@@ -181,7 +194,8 @@
     const at = Z.at, qid = at.qids[at.idx], q = qById(qid), ord = at.orders[qid], a = at.ans[qid];
     const answered = !!(a && !a.skipped);
     const pane = $('#qpane'); pane.innerHTML = '';
-    pane.appendChild(el(`<div><div class="qmeta">Question ${at.idx + 1} of ${at.qids.length}${a && a.skipped ? ' · skipped earlier' : ''}</div><div class="qhead">${esc(q.q)}</div></div>`));
+    const dl = LV[q.d || 2];
+    pane.appendChild(el(`<div><div class="qmeta">Question ${at.idx + 1} of ${at.qids.length}${a && a.skipped ? ' · skipped earlier' : ''}<span class="dchip d${q.d || 2}">${dl} question</span></div><div class="qhead">${esc(q.q)}</div></div>`));
     const wrap = el('<div class="opts"></div>');
     const ci = q.opts.findIndex(x => x.ok);
     ord.forEach((oi, pos) => {
@@ -271,18 +285,16 @@
   }
   function next() {
     Z.busy = false;
-    if (!Z.savedOnly && !Z.adShown && Z.solved >= Z.thresh) { Z.adShown = true; showAd(Z.id, () => { }); }
     Z.at.idx++; persist();
     if (Z.at.idx >= Z.at.qids.length) finish(); else showQuestion();
   }
 
   function finish() {
     const at = Z.at, total = at.qids.length, score = at.qids.filter(id => at.ans[id] && at.ans[id].ok).length;
-    if (at.retry) { if (window.SFX) SFX.done(); showResults(); return; }
-    const pr = P.lec[Z.id] = P.lec[Z.id] || {};
-    pr.best = Math.max(pr.best || 0, score); pr.total = total; pr.last = score; pr.attempt = at; save();
-    if (window.SFX) SFX.done();
-    showResults();
+    const reveal = () => { Z.solved = 0; if (window.SFX) SFX.done(); showResults(); };
+    if (!at.retry) { const pr = P.lec[Z.id] = P.lec[Z.id] || {}; pr.best = Math.max(pr.best || 0, score); pr.total = total; pr.last = score; pr.attempt = at; save(); }
+    // finished the lecture: ad first, then a smooth fade into the score of that lecture
+    if (at.retry) reveal(); else showAd(Z.id, reveal);
   }
 
   function listItem(q, a, why) {
@@ -310,8 +322,8 @@
         <p style="color:var(--mut);margin:8px 0 14px;font-size:16px;line-height:1.5">${msg}${left ? ` ${wrong.length} wrong, ${skipped.length} skipped.` : ''}</p>
         <div class="row">${left ? '<button class="key go" id="retry">Retry the ones I missed</button>' : ''}<button class="key ${left ? '' : 'go'}" id="again">↻ Try again (new order)</button><button class="key" id="hm">All lectures</button></div></div>`));
       UI.animRing(pane); Hama.start(pane); if (pc >= 80) { UI.confetti(); UI.buzz([20, 40, 20, 40, 60]); }
-      const rb = $('#retry'); if (rb) rb.onclick = () => { const ids = wrong.concat(skipped); const a2 = { qids: ids.slice(), idx: 0, ans: {}, orders: {}, retry: true }; ids.forEach(i => { a2.orders[i] = shuffle([0, 1, 2, 3, 4]); }); Z.at = a2; Z.solved = 0; Z.adShown = false; Z.thresh = thirdOf(a2); showQuestion(); };
-      $('#again').onclick = () => { Z.at = newAttempt(Z.L); persist(); Z.solved = 0; Z.adShown = false; Z.thresh = thirdOf(Z.at); showQuestion(); };
+      const rb = $('#retry'); if (rb) rb.onclick = () => { const ids = wrong.concat(skipped); const a2 = { qids: ids.slice(), idx: 0, ans: {}, orders: {}, retry: true }; ids.forEach(i => { a2.orders[i] = shuffle([0, 1, 2, 3, 4]); }); Z.at = a2; Z.solved = 0; Z.adShown = false; Z.active = true; Z.thresh = thirdOf(a2); showQuestion(); };
+      $('#again').onclick = () => { Z.at = newAttempt(Z.L); persist(); Z.solved = 0; Z.adShown = false; Z.active = true; Z.thresh = thirdOf(Z.at); showQuestion(); };
       $('#hm').onclick = () => { location.hash = '#/'; };
     } else {
       pane.appendChild(el(`<div class="card"><div class="qmeta">Lecture ${Z.id}</div><div class="qhead">Saved questions</div><div class="row" style="margin-top:12px"><button class="key" id="hm">All lectures</button></div></div>`));

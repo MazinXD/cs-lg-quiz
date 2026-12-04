@@ -13,6 +13,7 @@
   };
   // what a WRONG option would actually do, by its text
   const W = [[/^bold/i, 'bold'], [/^underline/i, 'underline'], [/^italic/i, 'italic'], [/^highlight/i, 'highlight'], [/page break/i, 'pagebreak'], [/^font colou?r/i, 'fontcolor'], [/^(center|centre)/i, 'align'], [/^justif/i, 'justify'], [/bullet/i, 'bullets'], [/^crop/i, 'crop'], [/^(insert a )?table/i, 'table'], [/^(insert a )?chart/i, 'wchart'], [/^hyperlink/i, 'hyperlink'], [/^landscape/i, 'orient'], [/^zoom/i, 'zoom'], [/^spell/i, 'spelling'], [/^(auto)?sum$/i, 'sum2'], [/^average$/i, 'avg'], [/^count$/i, 'count'], [/^(fade|push|wipe)/i, 'transition'], [/^morph/i, 'morph'], [/^watermark/i, 'watermark'], [/^drop cap/i, 'dropcap'], [/^footnote/i, 'footnote'], [/^sort/i, 'sort'], [/^filter/i, 'filter']];
+  Object.assign(M, window.FXMORE || {});
   const norm = (d) => Array.isArray(d) ? d.slice() : String(d).split(/\s>\s/).map(x => x.trim()).filter(Boolean);
   Object.values(window.LECS || {}).forEach(L => L.questions.forEach(q => {
     const fx = M[q.id];

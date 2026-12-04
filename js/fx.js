@@ -26,6 +26,38 @@
   H.sw = (c) => c.classList.add('sw');
   window.FXH = H;
 
+  /* ---------- in-canvas mouse: moves, drags to select, presses, clicks ---------- */
+  const ARROW = '<svg viewBox="0 0 24 24"><path d="M3 2 L3 19 L7.6 14.8 L10.6 21.5 L13.4 20.3 L10.5 13.7 L16.8 13.4 Z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  const FXC = {
+    cur: null,
+    mk(cv) { const c = document.createElement('div'); c.className = 'fxcur'; c.innerHTML = ARROW; cv.appendChild(c); const w = cv.offsetWidth, h = cv.offsetHeight; c.style.left = (w * 0.9) + 'px'; c.style.top = (h * 0.92) + 'px'; this.cur = c; return c; },
+    pos(cv, x, y, ms) { const c = this.cur; c.style.transition = `left ${ms}ms cubic-bezier(.45,.05,.2,1),top ${ms}ms cubic-bezier(.45,.05,.2,1)`; c.style.left = x + 'px'; c.style.top = y + 'px'; return sleep(ms); },
+    local(cv, r) { const cr = cv.getBoundingClientRect(), k = cr.width / (cv.offsetWidth || 1) || 1; return { x: (r.left - cr.left) / k, y: (r.top - cr.top) / k, w: r.width / k, h: r.height / k }; },
+    ripple(cv) { if (window.SFX && SFX.mouse) SFX.mouse(); const c = this.cur, d = document.createElement('div'); d.className = 'fxrip'; d.style.left = c.style.left; d.style.top = c.style.top; cv.appendChild(d); setTimeout(() => d.remove(), 700); },
+    async click(cv) { this.cur.classList.add('dn'); this.ripple(cv); await sleep(220); this.cur.classList.remove('dn'); await sleep(200); },
+    async choreo(cv, a, spec, chk) {
+      const c = this.mk(cv); await sleep(60);
+      // the thing the person would act on: selected text > highlighted > selected cell > a button > the page
+      const sel = [...a.querySelectorAll('.sel')].filter(e => e.getBoundingClientRect().width > 0);
+      const t = sel.length ? sel : [...a.querySelectorAll('.hi,td.sel,.btnx:not(.gr),.dlg,.slide,.pgw,.sheet,.mail')].slice(0, 1);
+      if (!t.length) return;
+      if (sel.length) {
+        const f = this.local(cv, sel[0].getBoundingClientRect()), l = this.local(cv, sel[sel.length - 1].getBoundingClientRect());
+        await this.pos(cv, f.x - 2, f.y + f.h * 0.5, 1000); await chk && chk();
+        c.classList.add('dn'); await sleep(160);                       // press
+        await this.pos(cv, l.x + l.w, l.y + l.h * 0.5, 800);          // drag across the words
+        c.classList.remove('dn'); await sleep(260);                    // release
+      } else {
+        const r = this.local(cv, t[0].getBoundingClientRect());
+        const small = t[0].matches('td,.btnx,.hi');
+        await this.pos(cv, r.x + r.w * (small ? 0.5 : 0.5), r.y + r.h * (small ? 0.5 : 0.35), 1000); await chk && chk();
+        await this.click(cv);
+      }
+    },
+    async after(cv) { if (!this.cur) return; const w = cv.offsetWidth, h = cv.offsetHeight; await this.pos(cv, w * 0.82, h * 0.86, 900); }
+  };
+
+
   /* ---------- registry ---------- */
   // spec: {t: title, a: html before, b: html after, run?: async(ctx), nope?: true}
   window.FX = {
@@ -51,7 +83,9 @@
           sw() { cv.classList.add('sw'); chip.textContent = spec.nope ? 'Not this' : 'After'; chip.classList.add(spec.nope ? 'nope' : 'after'); },
           type: async (el, text, ms) => { for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); await sleep(ms || 85); await chk(); } }
         };
+        await FXC.choreo(cv, p.querySelector('.ly.a'), spec, chk);
         if (spec.run) await spec.run(ctx); else ctx.sw();
+        await FXC.after(cv);
         await sleep(spec.hold || 2300); await chk();
       } finally {
         p.classList.remove('on'); setTimeout(() => p.remove(), 500);

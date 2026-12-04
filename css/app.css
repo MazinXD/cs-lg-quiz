@@ -233,3 +233,6 @@ body{background:radial-gradient(1200px 600px at 50% -10%,color-mix(in srgb,var(-
 .ad .skip:not([disabled]){opacity:1;transform:scale(1.04)}
 
 @media (prefers-reduced-motion:reduce){#app>*,.disc,.node,.qhead,.opt,.fb{animation:none!important}}
+
+.cursor{transition-property:left,top,transform}
+.cursor.down{transform:scale(.8)}

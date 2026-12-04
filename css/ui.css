@@ -30,3 +30,13 @@
 .disc{box-shadow:0 8px 20px -8px var(--c)}
 
 .fgc[hidden]{display:none}.node .nm{margin-top:14px}
+
+/* difficulty label shown on every question */
+.dchip{margin-left:auto;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;border:2px solid transparent}
+.dchip::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px}
+.dchip.d1{color:#2fbf4a;background:#2fbf4a1f;border-color:#2fbf4a55}
+.dchip.d2{color:#2f9bff;background:#2f9bff1f;border-color:#2f9bff55}
+.dchip.d3{color:#ff9a1f;background:#ff9a1f1f;border-color:#ff9a1f55}
+.dchip.d4{color:#ff4d5e;background:#ff4d5e1f;border-color:#ff4d5e55}
+
+.homefoot .legal{font-size:12.5px;line-height:1.55;color:#8fa0ad;max-width:520px;margin:10px auto 14px;text-align:center}

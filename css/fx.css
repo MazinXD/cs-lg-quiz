@@ -52,3 +52,10 @@
 .fxp.dock .fxbar{position:absolute;left:10px;top:8px;z-index:5;margin:0;color:#1f2933;font-size:20px;gap:12px}
 .fxp.dock .fxchip{font-size:18px;padding:4px 16px;background:#1f293322}
 .fxp.dock .cv{flex:1;aspect-ratio:auto;border-radius:0;box-shadow:none;font-size:3cqw;background:#e6e6e6}
+
+/* in-canvas mouse */
+.fxcur{position:absolute;width:3.2cqw;min-width:20px;z-index:60;pointer-events:none;filter:drop-shadow(0 2px 3px #0006);transform-origin:3px 2px;transition:transform .12s}
+.fxcur svg{display:block;width:100%;height:auto}
+.fxcur.dn{transform:scale(.82)}
+.fxrip{position:absolute;width:3cqw;height:3cqw;margin:-.4cqw 0 0 -.4cqw;border-radius:50%;border:.4cqw solid #3b82f6;z-index:59;pointer-events:none;animation:fxr .65s ease-out forwards}
+@keyframes fxr{from{transform:scale(.3);opacity:.95}to{transform:scale(1.8);opacity:0}}
